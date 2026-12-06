@@ -216,7 +216,7 @@
     root.style.transform = off ? "translateY(" + (-off) + "px)" : "";
   }
   function req() { if (!tick) { tick = true; requestAnimationFrame(avoid); } }
-  addEventListener("scroll", req, { passive: true }); addEventListener("resize", req); setInterval(req, 1500);
+  document.addEventListener("scroll", req, { passive: true, capture: true }); addEventListener("resize", req); setInterval(req, 1500);
 
   greet.textContent = greeting();
   restore();
