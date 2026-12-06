@@ -1,0 +1,209 @@
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@1&display=swap">
+<style>
+#wac{--c-bg:#F2EDE4;--c-ink:#1A1714;--c-sub:#5C5246;--c-mute:#7A6F60;--c-line:#E4DACB;--c-chip:#D9CFBF;--c-bot:#E9E1D3;--c-me-bg:#1A1714;--c-me-ink:#F2EDE4;--c-field:#FFFFFF;--c-ph:#9A8F80;--c-gold:#C6A66A;--c-shadow:0 40px 100px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.25);
+  position:fixed;right:40px;bottom:40px;z-index:9990;font-family:'DM Sans','Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--c-ink)}
+#wac.wac-day{--c-bg:#141210;--c-ink:#F2EDE4;--c-sub:rgba(242,237,228,.68);--c-mute:rgba(242,237,228,.5);--c-line:rgba(242,237,228,.12);--c-chip:rgba(242,237,228,.22);--c-bot:#24201C;--c-me-bg:#F2EDE4;--c-me-ink:#141210;--c-field:#1E1B18;--c-ph:rgba(242,237,228,.42);--c-shadow:0 40px 100px rgba(16,12,8,.28),0 8px 24px rgba(16,12,8,.16)}
+#wac *,#wac *::before,#wac *::after{box-sizing:border-box;margin:0;padding:0}
+#wac button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#wac a{color:inherit}
+#wac :focus-visible{outline:2px solid var(--c-gold);outline-offset:3px}
+/* launcher */
+#wac .wac-l{position:relative;width:64px;height:64px;border-radius:50%;background:var(--c-bg);box-shadow:0 18px 44px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.2);display:grid;place-items:center;transition:transform .45s cubic-bezier(.2,.8,.2,1),background-color .6s ease,box-shadow .6s ease}
+#wac.wac-day .wac-l{box-shadow:0 18px 44px rgba(16,12,8,.22),0 2px 6px rgba(16,12,8,.12)}
+#wac .wac-l:hover{transform:scale(1.06)}
+#wac .wac-l:active{transform:scale(.97)}
+#wac .wac-in{position:relative;width:44px;height:44px;border-radius:50%;background:var(--c-ink);display:grid;place-items:center;overflow:hidden;transition:background-color .6s ease}
+#wac .wac-in>*{position:absolute;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+#wac .wac-mk{width:28px;height:12px;fill:var(--c-bg);transition:fill .6s ease,opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+#wac .wac-mkt{font:italic 17px 'Instrument Serif',Georgia,serif;color:var(--c-bg)}
+#wac .wac-x{width:14px;height:14px;stroke:var(--c-bg);stroke-width:1.6;opacity:0;transform:rotate(-90deg) scale(.6)}
+#wac.wac-open .wac-mk,#wac.wac-open .wac-mkt{opacity:0;transform:scale(.6)}
+#wac.wac-open .wac-x{opacity:1;transform:none}
+/* card */
+#wac .wac-c{position:absolute;right:0;bottom:80px;width:400px;height:auto;max-height:calc(100vh - 150px);background:var(--c-bg);border-radius:28px;box-shadow:var(--c-shadow);display:flex;flex-direction:column;overflow:hidden;transform-origin:calc(100% - 32px) calc(100% + 48px);opacity:0;transform:translateY(14px) scale(.96);visibility:hidden;pointer-events:none;
+  transition:opacity .32s ease,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .45s,background-color .6s ease,box-shadow .6s ease}
+#wac.wac-open .wac-c{opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .32s ease,transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s,background-color .6s ease,box-shadow .6s ease}
+#wac .wac-hd{padding:24px 24px 0;flex:none}
+#wac .wac-top{display:flex;justify-content:space-between;align-items:center}
+#wac .wac-hmk{width:46px;height:19px;fill:var(--c-ink);transition:fill .6s ease}
+#wac .wac-tr{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--c-mute)}
+#wac .wac-dot{width:6px;height:6px;border-radius:50%;background:#7FA46A}
+#wac .wac-cl{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;margin-left:4px;transition:background-color .2s ease}
+#wac .wac-cl:hover{background:var(--c-line)}
+#wac .wac-cl svg{width:12px;height:12px;stroke:var(--c-ink);stroke-width:1.6}
+#wac .wac-intro{overflow:hidden;transition:max-height .5s cubic-bezier(.2,.8,.2,1),opacity .3s ease;max-height:320px}
+#wac .wac-g{margin-top:22px;font:italic 44px/1 'Instrument Serif',Georgia,serif;letter-spacing:-.01em;color:var(--c-ink)}
+#wac .wac-s{margin-top:10px;font-size:15.5px;line-height:1.45;color:var(--c-sub);max-width:330px}
+#wac .wac-chips{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;padding-bottom:20px}
+#wac .wac-chip{border:1px solid var(--c-chip);border-radius:30px;padding:9px 15px;font-size:14px;font-weight:500;color:var(--c-ink);transition:background-color .2s ease,border-color .2s ease;text-decoration:none;display:inline-block}
+#wac .wac-chip:hover{background:var(--c-line);border-color:transparent}
+#wac.wac-talk .wac-intro{max-height:0;opacity:0}
+#wac .wac-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 8px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--c-line);margin-top:0;scrollbar-width:thin}
+#wac.wac-talk .wac-log{margin-top:16px}
+#wac:not(.wac-talk) .wac-log{display:none}
+#wac.wac-talk .wac-c{height:620px}
+#wac .wac-m{max-width:85%;padding:12px 16px;font-size:15px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word;animation:wacIn .4s cubic-bezier(.2,.8,.2,1)}
+#wac .wac-me{align-self:flex-end;max-width:78%;background:var(--c-me-bg);color:var(--c-me-ink);border-radius:18px 18px 4px 18px;font-weight:500}
+#wac .wac-bot{align-self:flex-start;background:var(--c-bot);color:var(--c-ink);border-radius:18px 18px 18px 4px}
+#wac .wac-bot a{text-decoration:underline;text-underline-offset:2px}
+#wac .wac-typ{display:flex;gap:5px;padding:16px 18px}
+#wac .wac-typ i{width:6px;height:6px;border-radius:50%;background:var(--c-mute);animation:wacB 1.2s infinite ease-in-out}
+#wac .wac-typ i:nth-child(2){animation-delay:.15s}#wac .wac-typ i:nth-child(3){animation-delay:.3s}
+#wac .wac-ft{flex:none;padding:10px 16px 14px}
+#wac .wac-f{display:flex;gap:10px;align-items:center;background:var(--c-field);border-radius:40px;padding:6px 6px 6px 20px;border:1px solid var(--c-line);transition:border-color .2s ease,background-color .6s ease}
+#wac .wac-f:focus-within{border-color:var(--c-gold)}
+#wac .wac-i{flex:1;min-width:0;border:0;outline:0;background:transparent;font:400 15px 'DM Sans',Helvetica,sans-serif;color:var(--c-ink);padding:8px 0}
+#wac .wac-i::placeholder{color:var(--c-ph)}
+#wac .wac-go{flex:none;width:40px;height:40px;border-radius:50%;background:var(--c-gold);display:grid;place-items:center;transition:transform .2s ease,opacity .2s ease}
+#wac .wac-go:hover{transform:scale(1.06)}
+#wac .wac-go:disabled{opacity:.45;cursor:default;transform:none}
+#wac .wac-go svg{width:16px;height:16px;stroke:#1A1714;stroke-width:1.8;fill:none}
+#wac .wac-meta{margin-top:10px;display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--c-mute)}
+#wac .wac-meta a{text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s ease}
+#wac .wac-meta a:hover{border-color:currentColor}
+@keyframes wacIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes wacB{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (max-width:560px){
+  #wac{right:16px;bottom:16px}
+  #wac .wac-l{width:58px;height:58px}#wac .wac-in{width:40px;height:40px}
+  #wac .wac-c{position:fixed;left:10px;right:10px;bottom:84px;width:auto;max-height:calc(100svh - 100px);border-radius:24px}
+  #wac.wac-talk .wac-c{height:min(620px,calc(100svh - 100px))}
+  #wac .wac-g{font-size:38px}
+  #wac .wac-i{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){#wac *,#wac *::before,#wac *::after{animation:none!important;transition:none!important}}
+</style>
+<div id="wac" aria-live="off">
+  <div class="wac-c" role="dialog" aria-modal="false" aria-label="West Apadana concierge" id="wac-card">
+    <div class="wac-hd">
+      <div class="wac-top">
+        <span class="wac-hmkw" aria-hidden="true"></span>
+        <div class="wac-tr"><span class="wac-dot" aria-hidden="true"></span>Replies instantly
+          <button class="wac-cl" type="button" aria-label="Close chat"><svg viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
+        </div>
+      </div>
+      <div class="wac-intro">
+        <h2 class="wac-g">Good evening.</h2>
+        <p class="wac-s">I’m the West Apadana concierge. Ask me anything about working with the studio.</p>
+        <div class="wac-chips">
+          <button class="wac-chip" type="button" data-q="What kind of websites do you build?">What you build</button>
+          <button class="wac-chip" type="button" data-q="How does a project with West Apadana work, start to finish?">How it works</button>
+          <button class="wac-chip" type="button" data-q="What is Website Care?">Website Care</button>
+          <a class="wac-chip" href="/chatbot-demo">See the chatbot demo</a>
+        </div>
+      </div>
+    </div>
+    <div class="wac-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+    <div class="wac-ft">
+      <form class="wac-f" autocomplete="off">
+        <label for="wac-i" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Your message</label>
+        <input id="wac-i" class="wac-i" type="text" maxlength="500" placeholder="Ask the studio…">
+        <button class="wac-go" type="submit" aria-label="Send" disabled><svg viewBox="0 0 16 16"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg></button>
+      </form>
+      <div class="wac-meta"><a href="https://calendar.app.google/AU5xm3ibqcbghABq6" target="_blank" rel="noopener">Book a 20-min call</a><span aria-hidden="true">·</span><a href="mailto:info@westapadana.com">info@westapadana.com</a></div>
+    </div>
+  </div>
+  <button class="wac-l" type="button" aria-label="Chat with West Apadana" aria-expanded="false" aria-controls="wac-card">
+    <span class="wac-in"><span class="wac-lmkw" aria-hidden="true"></span><svg class="wac-x" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></span>
+  </button>
+</div>
+<script>
+(function () {
+  if (window.__wacLoaded) return; window.__wacLoaded = true;
+  var API = "https://west-apadana-demo.farnamghazy.workers.dev";
+  var BOOK = "https://calendar.app.google/AU5xm3ibqcbghABq6";
+  var KEY = "wa-concierge";
+  var root = document.getElementById("wac");
+  if (!root) return;
+  if (root.parentNode !== document.body) document.body.appendChild(root);
+  var $ = function (s) { return root.querySelector(s); };
+  var card = $(".wac-c"), launcher = $(".wac-l"), log = $(".wac-log"), form = $(".wac-f"), input = $(".wac-i"), go = $(".wac-go"), greet = $(".wac-g");
+  var msgs = [], busy = false;
+
+  /* ---- theme: inverse of the site (night site → ivory card, day site → black card) ---- */
+  function siteTheme() {
+    var t = null;
+    try { t = new URLSearchParams(location.search).get("theme"); } catch (e) {}
+    if (t !== "day" && t !== "night") { try { t = localStorage.getItem("wa-theme"); } catch (e) {} }
+    return t === "day" ? "day" : "night";
+  }
+  function applyTheme() { root.classList.toggle("wac-day", siteTheme() === "day"); }
+  applyTheme();
+  new MutationObserver(function () { applyTheme(); }).observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
+  window.addEventListener("storage", function (e) { if (e.key === "wa-theme") applyTheme(); });
+
+  /* ---- the WA monogram (from the site runtime; serif "WA" until it's there) ---- */
+  function markSvg(cls) {
+    var d = window.WA_MONOGRAM && window.WA_MONOGRAM.d;
+    if (!d) return null;
+    return '<svg class="' + cls + '" viewBox="285 626 1430 595" preserveAspectRatio="xMidYMid meet"><path fill-rule="evenodd" d="' + d + '"/></svg>';
+  }
+  function paintMarks() {
+    var a = markSvg("wac-mk"), b = markSvg("wac-hmk");
+    $(".wac-lmkw").innerHTML = a || '<span class="wac-mkt">WA</span>';
+    $(".wac-hmkw").innerHTML = b || '<span style="font:italic 20px \'Instrument Serif\',serif">West Apadana</span>';
+    return !!a;
+  }
+  if (!paintMarks()) { var tries = 0, iv = setInterval(function () { if (paintMarks() || ++tries > 40) clearInterval(iv); }, 250); }
+
+  /* ---- greeting by time of day ---- */
+  function greeting() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "Good morning." : h >= 12 && h < 17 ? "Good afternoon." : "Good evening."; }
+
+  /* ---- render ---- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function linkify(s) {
+    return esc(s)
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\b([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})\b/gi, '<a href="mailto:$1">$1</a>')
+      .replace(/(book (?:a |your )?(?:free )?(?:20-minute )?call)/i, '<a href="' + BOOK + '" target="_blank" rel="noopener">$1</a>');
+  }
+  function add(role, text) {
+    var el = document.createElement("div");
+    el.className = "wac-m " + (role === "user" ? "wac-me" : "wac-bot");
+    if (role === "user") el.textContent = text; else el.innerHTML = linkify(text);
+    log.appendChild(el); log.scrollTop = log.scrollHeight;
+  }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(msgs.slice(-20))); } catch (e) {} }
+  function restore() {
+    try { var s = JSON.parse(sessionStorage.getItem(KEY) || "[]"); if (Array.isArray(s) && s.length) { msgs = s; root.classList.add("wac-talk"); s.forEach(function (m) { add(m.role, m.content); }); } } catch (e) {}
+  }
+
+  /* ---- open / close ---- */
+  function setOpen(open) {
+    if (open) greet.textContent = greeting();
+    root.classList.toggle("wac-open", open);
+    launcher.setAttribute("aria-expanded", open ? "true" : "false");
+    launcher.setAttribute("aria-label", open ? "Close chat" : "Chat with West Apadana");
+    if (open) setTimeout(function () { if (matchMedia("(hover:hover)").matches) input.focus({ preventScroll: true }); }, 120);
+  }
+  launcher.addEventListener("click", function () { setOpen(!root.classList.contains("wac-open")); });
+  $(".wac-cl").addEventListener("click", function () { setOpen(false); launcher.focus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.classList.contains("wac-open")) { setOpen(false); launcher.focus(); } });
+
+  /* ---- send ---- */
+  input.addEventListener("input", function () { go.disabled = busy || !input.value.trim(); });
+  function send(text) {
+    text = String(text || "").trim().slice(0, 500);
+    if (!text || busy) return;
+    busy = true; go.disabled = true; input.value = "";
+    root.classList.add("wac-talk");
+    msgs.push({ role: "user", content: text }); add("user", text); save();
+    var typ = document.createElement("div"); typ.className = "wac-m wac-bot wac-typ"; typ.setAttribute("aria-label", "Typing"); typ.innerHTML = "<i></i><i></i><i></i>";
+    log.appendChild(typ); log.scrollTop = log.scrollHeight;
+    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "support", messages: msgs.slice(-8) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return (d && d.reply) || "Sorry, I didn’t catch that. You can also email info@westapadana.com."; })
+      .catch(function () { return "I can’t connect right now. Please try again in a moment, or email info@westapadana.com."; })
+      .then(function (reply) {
+        typ.remove(); msgs.push({ role: "assistant", content: reply }); add("assistant", reply); save();
+        busy = false; go.disabled = !input.value.trim();
+      });
+  }
+  form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
+  root.querySelectorAll(".wac-chip[data-q]").forEach(function (b) { b.addEventListener("click", function () { send(b.getAttribute("data-q")); }); });
+
+  greet.textContent = greeting();
+  restore();
+})();
+</script>
