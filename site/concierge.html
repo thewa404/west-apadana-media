@@ -1,7 +1,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@1&display=swap">
 <style>
 #wac{--c-bg:#F2EDE4;--c-ink:#1A1714;--c-sub:#5C5246;--c-mute:#7A6F60;--c-line:#E4DACB;--c-chip:#D9CFBF;--c-bot:#E9E1D3;--c-me-bg:#1A1714;--c-me-ink:#F2EDE4;--c-field:#FFFFFF;--c-ph:#9A8F80;--c-gold:#C6A66A;--c-shadow:0 40px 100px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.25);
-  position:fixed;right:40px;bottom:40px;z-index:9990;font-family:'DM Sans','Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--c-ink)}
+  position:fixed;right:40px;bottom:40px;z-index:9990;transition:transform .45s cubic-bezier(.2,.8,.2,1);font-family:'DM Sans','Helvetica Neue',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--c-ink)}
 #wac.wac-day{--c-bg:#141210;--c-ink:#F2EDE4;--c-sub:rgba(242,237,228,.68);--c-mute:rgba(242,237,228,.5);--c-line:rgba(242,237,228,.12);--c-chip:rgba(242,237,228,.22);--c-bot:#24201C;--c-me-bg:#F2EDE4;--c-me-ink:#141210;--c-field:#1E1B18;--c-ph:rgba(242,237,228,.42);--c-shadow:0 40px 100px rgba(16,12,8,.28),0 8px 24px rgba(16,12,8,.16)}
 #wac *,#wac *::before,#wac *::after{box-sizing:border-box;margin:0;padding:0}
 #wac button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -206,6 +206,17 @@
   }
   form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
   root.querySelectorAll(".wac-chip[data-q]").forEach(function (b) { b.addEventListener("click", function () { send(b.getAttribute("data-q")); }); });
+
+  /* ---- step aside for things that live in the bottom corner (e.g. the piano on /experience) ---- */
+  var AVOID = ".xpn-keys", tick = false;
+  function avoid() {
+    tick = false;
+    var off = 0, els = document.querySelectorAll(AVOID), base = innerWidth <= 560 ? 16 : 40, lb = innerHeight - base, lt = lb - launcher.offsetHeight;
+    for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.width && r.top < lb && r.bottom > lt && r.right > innerWidth - base - launcher.offsetWidth) off = Math.max(off, lb - r.top + 12); }
+    root.style.transform = off ? "translateY(" + (-off) + "px)" : "";
+  }
+  function req() { if (!tick) { tick = true; requestAnimationFrame(avoid); } }
+  addEventListener("scroll", req, { passive: true }); addEventListener("resize", req); setInterval(req, 1500);
 
   greet.textContent = greeting();
   restore();
