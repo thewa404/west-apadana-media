@@ -36,7 +36,8 @@
     "#wx-rip{position:relative;height:100vh;min-height:560px;overflow:hidden;background:#101010;touch-action:pan-y;cursor:grab}",
     "#wx-rip:active{cursor:grabbing}",
     "#wx-rip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}",
-    "#wx-rip .rf{will-change:transform}"
+    "#wx-rip .rf{will-change:transform}",
+    "#xopen.wx-fly .xo-l{pointer-events:none!important}"
   ].join("\n");
   function label(num, title) { var d = document.createElement("div"); d.className = "wx-lab"; d.innerHTML = '<p class="n">' + num + '</p><h2>' + title + '</h2>'; return d; }
 
@@ -373,7 +374,7 @@
     function size() {
       var s = fit(gc, 1.25); W = s.w; H = s.h; gd = s.d;
       if (gl && prog) { gl.viewport(0, 0, gc.width, gc.height); gl.uniform2f(U.res, gc.width, gc.height); }
-      LEN = innerHeight * (PHONE ? 2.4 : 3); spacer.style.height = LEN + "px";
+      LEN = innerHeight * (PHONE ? 2.1 : 2.6); spacer.style.height = LEN + "px";
       measure();
     }
     size(); addEventListener("resize", size);
@@ -396,17 +397,17 @@
       var wr = wrap.getBoundingClientRect(), s = -wr.top;
       var leaving = wr.bottom < innerHeight - 2;
       if (wr.bottom < 0) { if (active) { eatChrome(0); document.documentElement.dataset.waDark = ""; active = false; } return; }
-      var target = clamp((s - 40) / (LEN + 180), 0, 1);
+      var target = clamp((s - 40) / (LEN + 160), 0, 1);
       P += (target - P) * (REDUCE ? 1 : .12);
       if (P < .002 && target === 0) {
-        if (active) { measure(); eatChrome(0); dark.style.opacity = "0"; document.documentElement.dataset.waDark = ""; if (gl && prog) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } active = false; }
+        if (active) { open.classList.remove("wx-fly"); measure(); eatChrome(0); dark.style.opacity = "0"; document.documentElement.dataset.waDark = ""; if (gl && prog) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } active = false; }
         return;
       }
       active = true;
       var t = (nw - t0) / 1000, mn = Math.min(innerWidth, innerHeight);
-      var form = sstep(0, .14, P), engulf = sstep(.76, .9, P);
+      var form = sstep(0, .14, P), engulf = sstep(.7, .86, P);
       var rh = mn * (.008 + .06 * form + .035 * sstep(.3, .7, P)) + engulf * Math.hypot(W, H) * .75;
-      var I = form * (1 - sstep(.72, .82, P));
+      var I = form * (1 - sstep(.84, .91, P));
       items.forEach(function (it) {
         var u = clamp((P - it.start) / .17, 0, 1), el = it.el;
         if (u <= 0) { if (el.dataset.wxPull) { el.style.transform = ""; el.style.filter = ""; el.style.opacity = ""; delete el.dataset.wxPull; } return; }
@@ -426,9 +427,10 @@
         gl.uniform2f(U.cen, hole.x * gd, (H - hole.y) * gd); gl.uniform1f(U.size, (rh * gd) / (.186 * gc.height)); gl.uniform1f(U.I, I); gl.uniform1f(U.T, t);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      dark.style.opacity = String(sstep(.84, .93, P));
-      eatChrome(leaving ? 0 : sstep(.64, .8, P));
-      document.documentElement.dataset.waDark = P > .74 && open.getBoundingClientRect().bottom > 80 ? "1" : "";
+      dark.style.opacity = String(sstep(.87, .92, P));
+      eatChrome(leaving ? 0 : sstep(.6, .74, P));
+      open.classList.toggle("wx-fly", P > .15);
+      document.documentElement.dataset.waDark = P > .7 && open.getBoundingClientRect().bottom > 80 ? "1" : "";
     }
     requestAnimationFrame(loop);
     return lay;
