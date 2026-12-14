@@ -10,7 +10,7 @@
   var season = mo === 12 || (mo === 1 && dd <= 6);
   if (off || !(force || (season && !TEST_ONLY))) return;
 
-  var PAGES = ["/"]; /* light version ready for: "/work", "/services", "/about", "/contact" */
+  var PAGES = ["/", "/work", "/services", "/about", "/contact"]; /* "/" gets the full show, the rest the light version */
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var small = matchMedia("(max-width: 760px)").matches;
   var coarse = matchMedia("(pointer: coarse)").matches;
