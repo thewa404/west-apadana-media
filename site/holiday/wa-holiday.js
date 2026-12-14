@@ -249,7 +249,7 @@
     raf = requestAnimationFrame(frame);
     var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
     if (document.hidden) return;
-    var mod = document.getElementById("xomodal"), mo2 = !!document.querySelector(".xw.on");
+    var mod = document.getElementById("xomodal"), mo2 = !!document.querySelector(".xw.on") || document.documentElement.dataset.waDark === "1";
     if (mod && !mo2) { var ms = getComputedStyle(mod); mo2 = ms.display !== "none" && ms.visibility !== "hidden" && +ms.opacity > .05 && mod.getBoundingClientRect().height > 0; }
     document.documentElement.classList.toggle("wah-off", mo2);
     if (mo2) return;
