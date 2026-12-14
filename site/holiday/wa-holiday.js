@@ -10,7 +10,7 @@
   var season = mo === 12 || (mo === 1 && dd <= 6);
   if (off || !(force || (season && !TEST_ONLY))) return;
 
-  var PAGES = ["/", "/work", "/services", "/about", "/contact"]; /* "/" gets the full show, the rest the light version */
+  var PAGES = ["/", "/work", "/services", "/about", "/contact", "/experience"]; /* "/" and "/experience" get the full show, the rest the light version */
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var small = matchMedia("(max-width: 760px)").matches;
   var coarse = matchMedia("(pointer: coarse)").matches;
@@ -40,6 +40,7 @@
     "@keyframes wahTw{0%{opacity:.55}100%{opacity:1}}",
     ".wah-orn{position:fixed;top:0;pointer-events:none;z-index:9989;transform-origin:50% 0;will-change:transform}",
     ".wah-hat{position:fixed;pointer-events:none;z-index:9992;transform-origin:50% 100%}",
+    "html.wah-off .wah-layer,html.wah-off .wah-lights,html.wah-off .wah-orn,html.wah-off .wah-hat,html.wah-off .wah-bokeh{display:none!important}",
     ".wah-foot{position:absolute;pointer-events:none;inset:0;overflow:visible;z-index:2}",
     "@media (prefers-reduced-motion: reduce){.wah-lights .b,.wah-bokeh i{animation:none}}"
   ].join("\n");
@@ -248,6 +249,10 @@
     raf = requestAnimationFrame(frame);
     var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
     if (document.hidden) return;
+    var mod = document.getElementById("xomodal"), mo2 = !!document.querySelector(".xw.on");
+    if (mod && !mo2) { var ms = getComputedStyle(mod); mo2 = ms.display !== "none" && ms.visibility !== "hidden" && +ms.opacity > .05 && mod.getBoundingClientRect().height > 0; }
+    document.documentElement.classList.toggle("wah-off", mo2);
+    if (mo2) return;
     var night = isNightCached();
     ctx.clearRect(0, 0, cw, ch);
 
@@ -421,7 +426,7 @@
   /* ---------- lifecycle ---------- */
   function build() {
     if (built) return; built = true;
-    full = pathKey() === "/";
+    full = pathKey() === "/" || pathKey() === "/experience";
     if (!css.isConnected) document.head.appendChild(css);
     layer = document.createElement("canvas"); layer.className = "wah-layer";
     ctx = layer.getContext("2d");
@@ -447,10 +452,12 @@
   function route() {
     var k = pathKey();
     if (k === cur) return;
-    var prevFull = cur === "/";
+    var prevKey = cur;
     cur = k;
-    if (PAGES.indexOf(k) < 0) { teardown(); return; }
-    if (built && prevFull !== (k === "/")) teardown();
+    var expOk = /[?&]exp=1/.test(location.search); try { expOk = expOk || sessionStorage.getItem("waExp") === "1"; } catch (e) {}
+    if (PAGES.indexOf(k) < 0 || (k === "/experience" && !expOk)) { teardown(); return; }
+    var isFull = function (p) { return p === "/" || p === "/experience"; };
+    if (built && isFull(cur === k ? prevKey : prevKey) !== isFull(k)) teardown();
     setTimeout(function () { if (pathKey() === k) build(); }, 400);
   }
 
