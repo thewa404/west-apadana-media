@@ -417,7 +417,11 @@
         if (bg && bgs !== fbg && (bg.length < 4 || +bg[3] > .5)) { topY = kr.bottom - fr.top - 6; break; }
       }
     }
-    st.el.style.cssText = "position:absolute;top:" + topY + "px;right:" + (small ? "8%" : "9%") + ";transform:rotate(-4deg);transform-origin:" + st.ax + "px 0";
+    var posX = null, lg = f.querySelector(".flogo"), lk = f.querySelector(".fl");
+    if (lg) { var lr = lg.getBoundingClientRect(), kr = lk ? lk.getBoundingClientRect() : null;
+      if (kr && kr.left > lr.right + st.w * .8) posX = (lr.right + kr.left) / 2 - fr.left - st.w / 2;
+      else posX = Math.min(fr.width - st.w - 12, lr.right - fr.left + 8); }
+    st.el.style.cssText = "position:absolute;top:" + topY + "px;" + (posX !== null ? "left:" + Math.max(8, posX) + "px" : "right:" + (small ? "8%" : "9%")) + ";transform:rotate(-4deg);transform-origin:" + st.ax + "px 0";
     box.appendChild(st.el);
     f.appendChild(box);
     footBits.push({ box: box, glow: glow });
@@ -435,7 +439,7 @@
     var count = reduce ? 0 : full ? (small ? 38 : 95) : (small ? 18 : 42);
     for (var i = 0; i < count; i++) flakes.push(mkFlake(false));
     buildLights(); buildHat();
-    if (full) { buildOrnaments(); buildBokeh(); buildFooter(); }
+    if (full) { if (!(small && pathKey() === "/experience")) buildOrnaments(); buildBokeh(); buildFooter(); }
     scanTargets();
     last = 0; raf = requestAnimationFrame(frame);
   }

@@ -38,7 +38,8 @@
     "#wx-rip:active{cursor:grabbing}",
     "#wx-rip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}",
     "#wx-rip .rf{will-change:transform}",
-    "#xopen.wx-fly .xo-l{pointer-events:none!important}"
+    "#xopen.wx-fly .xo-l{pointer-events:none!important}",
+    "@media (max-width:760px){.wx-tip{bottom:78px;right:20px;max-width:none;font-size:14px}.wx-ui{right:20px!important;left:20px;justify-content:flex-start}}"
   ].join("\n");
   function label(num, title) { var d = document.createElement("div"); d.className = "wx-lab"; d.innerHTML = '<p class="n">' + num + '</p><h2>' + title + '</h2>'; return d; }
 
@@ -152,9 +153,17 @@
       draw: function (P, t) {
         if (!L) return;
         var n = Math.floor(P), f = P - n, Z = Math.pow(1 / L.s, f);
-        var base = Math.max(W / PW, H / PH), offX = (W - PW * base) / 2, offY = (H - PH * base) / 2, sc = base * Z * dpr;
+        var tall = H / W > (PH / PW) * 1.25;
+        var base = tall ? W / PW : Math.max(W / PW, H / PH), offX = (W - PW * base) / 2, offY = (H - PH * base) / 2, sc = base * Z * dpr;
         ctx.setTransform(sc, 0, 0, sc, (offX + base * L.cx * (1 - Z)) * dpr, (offY + base * L.cy * (1 - Z)) * dpr);
         page(n, t, 0); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (tall) {
+          var SX = function (x, c) { return offX + base * (c + (x - c) * Z); }, SY = function (y, c) { return offY + base * (c + (y - c) * Z); };
+          var band = function (x0, y0, x1, y1, a) { if (a <= 0) return; ctx.save(); ctx.scale(dpr, dpr); ctx.globalAlpha = a; ctx.fillStyle = "#101010"; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.fill("evenodd"); ctx.restore(); };
+          band(SX(0, L.cx), SY(0, L.cy), SX(PW, L.cx), SY(PH, L.cy), 1);
+          var ox = L.cx * (1 - L.s), oy = L.cy * (1 - L.s), a2 = clamp((f - .86) / .14, 0, 1);
+          band(SX(ox, L.cx), SY(oy, L.cy), SX(ox + L.s * PW, L.cx), SY(oy + L.s * PH, L.cy), a2 * a2 * (3 - 2 * a2));
+        }
       }
     };
   }
@@ -165,7 +174,6 @@
     [].forEach.call(light.children, function (ch) { if (!ch.classList.contains("xs-cv")) ch.style.visibility = "hidden"; });
     var band = light.querySelector(".xs-cv"); if (band) band.style.zIndex = "6";
     var sec = document.createElement("div"); sec.id = "wx-zc"; sec.setAttribute("aria-label", "Infinite zoom"); sec.innerHTML = "<canvas></canvas>";
-    var zlab = label("01", "FALL IN.<br>KEEP FALLING."); sec.appendChild(zlab);
     var tip = document.createElement("p"); tip.className = "wx-tip"; sec.appendChild(tip);
     var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:clamp(20px,4vw,52px);bottom:22px";
     ui.innerHTML = '<button type="button" data-k>Keep falling</button><button type="button" data-s>Skip ↓</button>'; sec.appendChild(ui);
@@ -190,8 +198,9 @@
       var exitA = keep ? 0 : clamp((P - 2.74) / .14, 0, 1);
       Z.draw(keep ? P : Math.min(P, 2.98), (nw - t0) / 1000);
       out.style.opacity = String(exitA); out.style.background = exitA > 0 ? "#101010" : "transparent";
-      zlab.style.opacity = String(1 - clamp((P - .08) / .12, 0, 1));
+      ui.style.opacity = String(1 - exitA); ui.style.visibility = exitA > .5 ? "hidden" : ""; [].forEach.call(ui.querySelectorAll("button"), function (b) { if (exitA > .05) b.dataset.wxPull = "1"; else delete b.dataset.wxPull; });
       var depth = Math.floor(P) + 1;
+      tip.style.opacity = String(1 - exitA);
       tip.textContent = P < .15 ? "Scroll to fall into the dot. Every level is a different city, and a different website." : keep ? "Level " + depth + ". You're inside the website inside the website." : "Level " + depth + " of 3. Keep scrolling to climb out.";
     }
     requestAnimationFrame(loop);
@@ -203,8 +212,7 @@
     var peel = document.getElementById("x-peel"); if (!peel || document.getElementById("wx-rip")) return null;
     var sec = document.createElement("section"); sec.id = "wx-rip"; sec.setAttribute("aria-label", "Rip the page");
     sec.innerHTML = '<canvas class="rb"></canvas><canvas class="rf"></canvas><canvas class="rx"></canvas>';
-    sec.appendChild(label("03", "RIP."));
-    var tip = document.createElement("p"); tip.className = "wx-tip"; tip.textContent = "This page is paper. Grab anywhere and tear it."; sec.appendChild(tip);
+    var tip = document.createElement("p"); tip.className = "wx-tip"; tip.textContent = matchMedia("(pointer: coarse)").matches ? "This page is paper. Swipe sideways to tear it." : "This page is paper. Grab anywhere and tear it."; sec.appendChild(tip);
     var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:clamp(20px,4vw,52px);bottom:22px"; ui.innerHTML = '<button type="button">Start over</button>'; sec.appendChild(ui);
     peel.parentNode.insertBefore(sec, peel);
     var back = sec.querySelector(".rb"), front = sec.querySelector(".rf"), fx = sec.querySelector(".rx");
@@ -218,7 +226,6 @@
     function small(c, txt, y, col) { c.font = "400 " + clamp(W / 90, 11, 14) + "px " + MONO; c.fillStyle = col; c.fillText(txt, W * .07, y); }
     function site(c) {
       c.fillStyle = "#101010"; c.fillRect(0, 0, W, H);
-      var R = rng(9); c.strokeStyle = "rgba(242,237,228,.06)"; for (var i = 0; i < 18; i++) { c.beginPath(); c.moveTo(0, R() * H); c.lineTo(W, R() * H); c.stroke(); }
       var fs = big(c, "TEAR IT", H * .66, "#F2EDE4", W * .7); c.font = "400 " + fs + "px " + DELA; var tw = c.measureText("TEAR IT").width;
       c.fillStyle = "#C6A66A"; c.beginPath(); c.arc(W * .07 + tw + fs * .16, H * .66 - fs * .09, fs * .09, 0, 6.29); c.fill();
       small(c, "THIS PAGE IS PAPER. EVERY BRAND HAS ANOTHER LAYER.", H * .66 + 48, "rgba(242,237,228,.5)");
@@ -313,7 +320,7 @@
 
 
   function renumber() {
-    var map = { "x-grav": "02", "x-peel": "04", "x-name": "05" };
+    var map = { "x-grav": "01", "x-peel": "02", "x-name": "03" };
     Object.keys(map).forEach(function (id) { var s = document.getElementById(id); if (!s) return; var b = s.querySelector(".mono b, p b"); if (b && /^0\d$/.test(b.textContent.trim())) b.textContent = map[id]; });
   }
   function mount() {
