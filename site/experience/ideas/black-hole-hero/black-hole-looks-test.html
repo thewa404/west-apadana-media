@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BH test</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script>
+const MODE = {champagne:0, eclipse:1, silver:2}[new URLSearchParams(location.search).get('m')] ?? 0;
+const FS = `
+precision highp float;
+uniform vec2 res; uniform float T; uniform int mode; uniform float size;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.1;a*=.5;}return s;}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-res*.5)/res.y;
+  float fov=1.0/size;
+  vec3 ro=vec3(0.,1.15,-14.);
+  vec3 fw=normalize(-ro), rt=normalize(cross(vec3(0,1,0),fw)), up=cross(fw,rt);
+  vec3 rd=normalize(fw+uv.x*rt*fov+uv.y*up*fov);
+  vec3 p=ro, v=rd; float h2=dot(cross(p,v),cross(p,v));
+  vec3 col=vec3(0.); float a=0.; float rmin=100.; bool hole=false;
+  for(int i=0;i<300;i++){
+    float r2=dot(p,p), r=sqrt(r2); rmin=min(rmin,r);
+    if(r<1.){hole=true;break;}
+    if(r>40.) break;
+    float dt=clamp(.045*r,.02,1.2);
+    vec3 pp=p;
+    v+=-1.5*h2*p/(r2*r2*r)*dt; p+=v*dt;
+    if(mode!=1 && pp.y*p.y<0.){
+      float t=pp.y/(pp.y-p.y); vec3 q=mix(pp,p,t); float rr=length(q.xz);
+      if(rr>2.6 && rr<9.5){
+        float ang=atan(q.z,q.x);
+        float sp=T*1.6/pow(rr,1.5);
+        float st=fb(vec2(rr*4.2, ang*5.0+sp*6.))*.75+fb(vec2(rr*15., ang*16.+sp*9.))*.35;
+        float edge=smoothstep(2.6,3.1,rr)*smoothstep(9.5,5.,rr);
+        float hot=smoothstep(8.,2.8,rr);
+        float dop=1.+.55*sin(ang+.3);
+        vec3 c1, c2;
+        if(mode==2){ c1=vec3(.62,.72,.9); c2=vec3(1.,1.,1.); }
+        else { c1=vec3(.78,.62,.38); c2=vec3(1.,.97,.9); }
+        vec3 dc=mix(c1,c2,hot)*(.45+st)*dop*edge*1.9;
+        float dens=edge*(.55+.45*st);
+        col+=(1.-a)*dc*dens; a+=(1.-a)*dens*.85;
+        if(a>.98) break;
+      }
+    }
+  }
+  float ring=exp(-pow((rmin-1.53)*14.,2.));
+  vec3 rc = mode==2 ? vec3(.85,.92,1.) : vec3(1.,.95,.84);
+  if(mode==1){
+    if(!hole){ col=rc*ring*1.3 + vec3(.78,.66,.45)*exp(-(rmin-1.5)*1.1)*.28 + vec3(1.)*exp(-pow((rmin-1.53)*40.,2.))*.6; }
+  } else {
+    if(!hole) col+=(1.-a)*rc*ring*.9;
+    col+=(1.-a)*(mode==2?vec3(.5,.6,.8):vec3(.7,.6,.42))*exp(-(rmin-1.4)*1.6)*.12*(hole?0.:1.);
+  }
+  col=1.-exp(-col*1.25);
+  gl_FragColor=vec4(col,1.);
+}`;
+const c=document.getElementById('c'), gl=c.getContext('webgl');
+function sz(){c.width=innerWidth*Math.min(devicePixelRatio,1.5);c.height=innerHeight*Math.min(devicePixelRatio,1.5);gl.viewport(0,0,c.width,c.height);}
+sz(); addEventListener('resize',sz);
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const l=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);
+const t0=performance.now();
+(function f(){requestAnimationFrame(f);gl.uniform2f(U('res'),c.width,c.height);gl.uniform1f(U('T'),(performance.now()-t0)/1000);gl.uniform1i(U('mode'),MODE);gl.uniform1f(U('size'),1.35);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);})();
+</script></body></html>
