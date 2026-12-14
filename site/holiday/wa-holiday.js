@@ -260,7 +260,7 @@
 
     var rects = [];
     for (var k = 0; k < targets.length; k++) {
-      var el = targets[k], r = el.getBoundingClientRect();
+      var el = targets[k]; if (el.dataset && el.dataset.wxPull) continue; var r = el.getBoundingClientRect();
       if (r.bottom < -20 || r.top > ch + 20 || r.width < 2) continue;
       rects.push([el, r, piles.get(el)]);
     }
