@@ -167,7 +167,8 @@
       var el = els[i];
       if (el.closest(".wah-layer,.wa-menu,#bp-web-widget-container,[id^='bp-']")) continue;
       var r = el.getBoundingClientRect();
-      if (r.width < 44 || r.height < 24 || r.width > (el.classList.contains("wa-foot") ? 4000 : 700)) continue;
+      if (r.width < 44 || r.height < 24 || r.width > 700) continue;
+      if (el.closest(".wa-hdr") && r.top < 30) continue;
       var cs = getComputedStyle(el);
       var solid = el.classList.contains("wa-foot") || el.classList.contains("wa-tgl") || el.classList.contains("wa-mbtn") || el.classList.contains("wac-chip") || el.hasAttribute("data-snow") ||
         (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none") ||
@@ -176,13 +177,22 @@
       if (cs.visibility === "hidden" || +cs.opacity < .2) continue;
       seen++;
       list.push(el);
+      var rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.height / 2, r.width / 2);
+      if (piles.has(el)) piles.get(el).rad = rad;
       if (!piles.has(el)) {
         var bins = Math.max(8, Math.ceil(r.width / 4));
-        piles.set(el, { h: new Float32Array(bins), w: r.width, max: el.classList.contains("wa-foot") ? 12 : Math.min(9, Math.max(4, r.height * .22)), fixed: cs.position === "fixed" || !!el.closest(".wa-hdr") });
+        piles.set(el, { h: new Float32Array(bins), w: r.width, max: el.classList.contains("wa-foot") ? 12 : Math.min(9, Math.max(4, r.height * .22)), rad: rad, fixed: false });
         if (!coarse) el.addEventListener("pointerenter", function () { shake(this); });
       }
     }
     targets = list;
+  }
+  function surf(p, rx, w) {
+    var rad = p.rad || 0; if (rad < 2) return { off: 0, flat: 1 };
+    var d = rx < rad ? rad - rx : rx > w - rad ? rx - (w - rad) : 0;
+    if (d <= 0) return { off: 0, flat: 1 };
+    var k = Math.min(1, d / rad), off = rad - Math.sqrt(Math.max(0, rad * rad - d * d));
+    return { off: off, flat: Math.max(0, 1 - k * k * 1.6) };
   }
   function pileAt(p, rx, w) {
     var i = Math.floor(rx / w * p.h.length);
@@ -191,9 +201,10 @@
   function land(p, rx, w, amt) {
     var n = p.h.length, c = rx / w * n, spread = 2.2;
     for (var i = Math.max(0, Math.floor(c - spread * 2)); i < Math.min(n, Math.ceil(c + spread * 2)); i++) {
-      var edge = Math.min(i, n - 1 - i) / Math.max(1, n * .12); edge = Math.min(1, .25 + edge);
+      var edge = Math.min(i, n - 1 - i) / Math.max(1, n * .12); edge = Math.min(1, .15 + edge);
       var g = Math.exp(-((i - c) * (i - c)) / (2 * spread * spread));
-      p.h[i] = Math.min(p.max * edge, p.h[i] + amt * g);
+      var sf = surf(p, (i + .5) / n * w, w);
+      p.h[i] = Math.min(p.max * edge * sf.flat, p.h[i] + amt * g);
     }
   }
   function shake(el) {
@@ -213,12 +224,17 @@
     for (var i = 0; i < n; i++) if (p.h[i] > .3) { any = true; break; }
     if (!any) return;
     ctx.beginPath();
-    ctx.moveTo(x0 - 1, y0 + 1.5);
-    for (var j = 0; j <= n; j++) {
+    var j0 = 0, j1 = n;
+    while (j0 < n && p.h[j0] < .3) j0++;
+    while (j1 > j0 && p.h[j1 - 1] < .3) j1--;
+    var base = [];
+    for (var j = j0; j <= j1; j++) base.push(surf(p, j / n * w, w).off);
+    ctx.moveTo(x0 + j0 / n * w, y0 + base[0] + 1);
+    for (var j = j0; j <= j1; j++) {
       var a = p.h[Math.max(0, j - 1)], b = p.h[Math.min(n - 1, j)], hh = (a + b) / 2;
-      ctx.lineTo(x0 + j / n * w, y0 - hh + .6);
+      ctx.lineTo(x0 + j / n * w, y0 + base[j - j0] - hh + .6);
     }
-    ctx.lineTo(x0 + w + 1, y0 + 1.5);
+    for (var j = j1; j >= j0; j--) ctx.lineTo(x0 + j / n * w, y0 + base[j - j0] + 1.2);
     ctx.closePath();
     ctx.fillStyle = night ? "rgba(250,250,252,.96)" : "#ffffff";
     if (!night) { ctx.shadowColor = "rgba(90,80,70,.28)"; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1; }
@@ -258,7 +274,7 @@
         for (var q = 0; q < rects.length; q++) {
           var R = rects[q][1], P = rects[q][2];
           if (s.x < R.left || s.x > R.right) continue;
-          var top = R.top - pileAt(P, s.x - R.left, R.width);
+          var top = R.top + surf(P, s.x - R.left, R.width).off - pileAt(P, s.x - R.left, R.width);
           if (s.py <= top && s.y >= top && top > 0 && top < ch) {
             land(P, s.x - R.left, R.width, s.r * .55); landed = true; break;
           }
