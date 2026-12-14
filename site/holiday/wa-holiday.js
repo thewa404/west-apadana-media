@@ -5,12 +5,12 @@
   var qs = new URLSearchParams(location.search);
   var force = qs.get("holiday") === "1", off = qs.get("holiday") === "0";
   var now = new Date(), mo = now.getMonth() + 1, dd = now.getDate();
-  var TEST_ONLY = true; /* set false to switch the theme on for every visitor (Dec 1 - Jan 6) */
+  var TEST_ONLY = false; /* set false to switch the theme on for every visitor (Dec 1 - Jan 6) */
   try { if (force) sessionStorage.setItem("waHoliday", "1"); if (off) sessionStorage.removeItem("waHoliday"); force = force || sessionStorage.getItem("waHoliday") === "1"; } catch (e) {}
   var season = mo === 12 || (mo === 1 && dd <= 6);
   if (off || !(force || (season && !TEST_ONLY))) return;
 
-  var PAGES = ["/", "/work", "/services", "/about", "/contact", "/chatbot-demo"];
+  var PAGES = ["/"]; /* light version ready for: "/work", "/services", "/about", "/contact" */
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var small = matchMedia("(max-width: 760px)").matches;
   var coarse = matchMedia("(pointer: coarse)").matches;
