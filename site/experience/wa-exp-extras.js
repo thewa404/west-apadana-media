@@ -404,7 +404,7 @@
     stage.appendChild(sec); var outT = out.querySelector(".wx-out-t"), outS = out.querySelector(".wx-out-s");
     var after = document.getElementById("xnask") || name; after.parentNode.insertBefore(zh, after.nextSibling);
     var Z = makeZoom(sec.querySelector("canvas")), LEN = 0;
-    var END = 0; function size() { LEN = innerHeight * (PHONE ? 4.1 : 5.2); END = innerHeight * .9; zh.style.height = (innerHeight + LEN + END) + "px"; Z.resize(); }
+    var END = 0; function size() { LEN = innerHeight * (PHONE ? 4.1 : 5.2); END = innerHeight * .9; zh.style.height = (innerHeight + LEN + END + (+(zh.dataset.wxLead || 0))) + "px"; Z.resize(); }
     size(); addEventListener("resize", size);
     var keep = false, free = 0, P = 0, t0 = performance.now(), last = t0;
     ui.querySelector("[data-k]").onclick = function () { keep = !keep; free = P; this.textContent = keep ? "Stop falling" : "Keep falling"; };
@@ -413,7 +413,7 @@
       if (!sec.isConnected) return; requestAnimationFrame(loop);
       var dt = Math.min(.05, (nw - last) / 1000); last = nw;
       var r = zh.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
-      var dz = innerHeight * .4, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 4;
+      var lead = +(zh.dataset.wxLead || 0), rt = r.top + lead, dz = innerHeight * .4, target = clamp((-rt - dz) / (LEN - dz), 0, 1) * 4;
       if (keep) { free += dt * (REDUCE ? 0 : .22); target = free; }
       P += (target - P) * (REDUCE ? 1 : .12);
       var exitA = keep ? 0 : clamp((P - 3.55) / .35, 0, 1);
@@ -544,6 +544,119 @@
     var map = { "x-grav": "01", "x-peel": "02", "x-name": "03" };
     Object.keys(map).forEach(function (id) { var s = document.getElementById(id); if (!s) return; var b = s.querySelector(".mono b, p b"); if (b && /^0\d$/.test(b.textContent.trim())) b.textContent = map[id]; });
   }
+  /* ====================== SCENES: each section leaves in its own way (preview: ?exp=1) ====================== */
+  function mountScenes() {
+    if (document.getElementById("wx-sp")) return;
+    var grav = document.getElementById("x-grav"), peel = document.getElementById("x-peel"), name = document.getElementById("x-name"), ask = document.getElementById("xnask"), zh = document.getElementById("wx-zh");
+    if (!grav || !peel || !name || !ask || !zh) return;
+    var L = [grav, peel, name, ask], HOLD = .6, TR = 1.05, H = innerHeight;
+    L.forEach(function (el, i) {
+      el.classList.remove("wx-card"); el.style.position = "sticky"; el.style.top = "0"; el.style.zIndex = String(13 - i);
+      if (i) { el.style.marginTop = "-100vh"; el.style.visibility = "hidden"; el.style.boxShadow = "none"; el.style.borderTop = "0"; }
+    });
+    [].forEach.call(document.querySelectorAll(".wx-pause"), function (p) { p.remove(); });
+    ask.style.minHeight = "100vh"; ask.style.boxSizing = "border-box"; ask.style.flexDirection = "column"; ask.style.justifyContent = "center"; ask.style.alignItems = "center";
+    var sp = document.createElement("div"); sp.id = "wx-sp"; sp.setAttribute("aria-hidden", "true"); sp.style.pointerEvents = "none";
+    ask.parentNode.insertBefore(sp, ask.nextSibling);
+    zh.style.position = "relative"; zh.style.zIndex = "9";
+    function size() { H = innerHeight; sp.style.height = ((4 * HOLD + 4 * TR) * H - H) + "px"; zh.style.marginTop = (-TR * H) + "px"; zh.dataset.wxLead = String(TR * H); }
+    size(); addEventListener("resize", size); setTimeout(function () { dispatchEvent(new Event("resize")); }, 0);
+    function tAt(k) { var g0 = sp.getBoundingClientRect().top + scrollY - H, s = scrollY - g0; return clamp((s - (k + 1) * HOLD * H - k * TR * H) / (TR * H), 0, 1); }
+    function ease(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+    /* 2 · Gravity off: everything falls */
+    var fallers = [].slice.call(grav.querySelectorAll(".xr-lab,.xg-ctl,.xr-tip,.xg")), R = rng(7), FD = fallers.map(function () { return { d: R() * .28, r: (R() - .5) * 70, x: (R() - .5) * 60 }; });
+    function fall(t) {
+      grav.style.backgroundColor = "rgba(16,16,16," + (1 - sstep(0, .2, t)).toFixed(3) + ")";
+      grav.style.pointerEvents = t > 0 ? "none" : "";
+      fallers.forEach(function (el, i) {
+        if (t <= 0) { el.style.translate = ""; el.style.rotate = ""; return; }
+        var u = clamp((t - FD[i].d) / .68, 0, 1), top = el.getBoundingClientRect().top, y = u * u * (H * 1.15 + Math.max(0, H - top));
+        el.style.translate = (FD[i].x * u).toFixed(1) + "px " + y.toFixed(1) + "px"; el.style.rotate = (FD[i].r * u * u).toFixed(1) + "deg";
+      });
+    }
+
+    /* 3 · Peel: the whole section folds back from the corner */
+    var flap = document.createElement("div"); flap.id = "wx-flap"; flap.setAttribute("aria-hidden", "true");
+    flap.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:12;pointer-events:none;display:none;transform-origin:0 0;filter:drop-shadow(0 30px 40px rgba(0,0,0,.35))";
+    flap.innerHTML = '<div style="position:absolute;inset:0;background:linear-gradient(135deg,#efe8dc,#d8cfbf)"></div>';
+    document.body.appendChild(flap); var flapIn = flap.firstChild;
+    function fold(t) {
+      if (t <= 0 || t >= 1) { peel.style.clipPath = ""; flap.style.display = "none"; peel.style.pointerEvents = ""; return; }
+      peel.style.pointerEvents = "none";
+      var W = innerWidth, k = sstep(0, 1, t) * 1.04, px = W - k * 2 * W, py = H - k * 2 * H;
+      var mx = (px + W) / 2, my = (py + H) / 2, nx = W - px, ny = H - py, Ln = Math.hypot(nx, ny), ux = nx / Ln, uy = ny / Ln;
+      var C = [[0, 0], [W, 0], [W, H], [0, H]], side = function (c) { return (c[0] - mx) * ux + (c[1] - my) * uy; };
+      function poly(keep) { var o = []; for (var i = 0; i < 4; i++) { var a = C[i], b = C[(i + 1) % 4], sa = side(a), sb = side(b); if ((sa <= 0) === keep) o.push(a); if ((sa <= 0) !== (sb <= 0)) { var q = sa / (sa - sb); o.push([a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]); } } return o; }
+      var pts = function (P) { return P.map(function (p) { return p[0].toFixed(1) + "px " + p[1].toFixed(1) + "px"; }).join(","); };
+      var kp = poly(true), fp = poly(false);
+      peel.style.clipPath = kp.length > 2 ? "polygon(" + pts(kp) + ")" : "polygon(0 0,0 0,0 0)";
+      if (fp.length < 3) { flap.style.display = "none"; return; }
+      var a = 1 - 2 * ux * ux, b = -2 * ux * uy, d = 1 - 2 * uy * uy, kk = 2 * (mx * ux + my * uy);
+      flap.style.display = "block"; flapIn.style.clipPath = "polygon(" + pts(fp) + ")";
+      flap.style.transform = "matrix(" + a + "," + b + "," + b + "," + d + "," + (kk * ux).toFixed(1) + "," + (kk * uy).toFixed(1) + ")";
+    }
+
+    /* 4 · Your name: zoom through a letter into the next section */
+    var frozen = null, origin = null;
+    function inkPoint() {
+      var spans = [].slice.call(name.querySelectorAll(".nm span")); if (!spans.length) return null;
+      var order = [Math.floor(spans.length / 2), Math.floor(spans.length / 2) - 1, 0, spans.length - 1];
+      for (var oi = 0; oi < order.length; oi++) {
+        var s = spans[order[oi]]; if (!s || !s.textContent.trim()) continue;
+        var r = s.getBoundingClientRect(), cs = getComputedStyle(s), c = document.createElement("canvas"), w = Math.ceil(r.width) + 4, h = Math.ceil(r.height) + 4;
+        if (w < 8 || h < 8) continue; c.width = w; c.height = h; var x = c.getContext("2d");
+        x.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; x.textBaseline = "alphabetic";
+        var m = x.measureText(s.textContent), base = (m.fontBoundingBoxAscent || parseFloat(cs.fontSize) * .8);
+        var hl = parseFloat(cs.lineHeight); if (hl && !isNaN(hl)) base += (r.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2;
+        x.fillStyle = "#000"; x.fillText(s.textContent, 2, base + 2);
+        var dta = x.getImageData(0, 0, w, h).data, best = null, bs = 0, inkAt = function (i, j) { return i >= 0 && j >= 0 && i < w && j < h && dta[(j * w + i) * 4 + 3] > 200; };
+        for (var j = 2; j < h; j += 2) for (var i = 2; i < w; i += 2) {
+          if (!inkAt(i, j)) continue; var e = 1; while (e < 60 && inkAt(i + e, j) && inkAt(i - e, j) && inkAt(i, j + e) && inkAt(i, j - e)) e++;
+          if (e > bs) { bs = e; best = [i, j]; }
+        }
+        if (best && bs >= 2) return [r.left + best[0] - 2, r.top + best[1] - 2];
+      }
+      return null;
+    }
+    function through(t) {
+      var st = name.querySelector("#xnstage");
+      if (t <= 0) { if (frozen) { frozen.remove(); frozen = null; if (st) st.style.visibility = ""; } name.style.transform = ""; name.style.opacity = ""; origin = null; name.style.pointerEvents = ""; return; }
+      if (!frozen && st) { frozen = st.cloneNode(true); frozen.id = "wx-nfz"; st.parentNode.insertBefore(frozen, st.nextSibling); st.style.visibility = "hidden"; }
+      if (!origin) { var nr = name.getBoundingClientRect(), p = inkPoint(); origin = p ? [p[0] - nr.left, p[1] - nr.top] : [nr.width / 2, nr.height / 2]; }
+      name.style.pointerEvents = "none";
+      name.style.transformOrigin = origin[0].toFixed(1) + "px " + origin[1].toFixed(1) + "px";
+      name.style.transform = "scale(" + Math.pow(140, ease(clamp(t / .78, 0, 1))).toFixed(3) + ")";
+      name.style.opacity = String(1 - sstep(.7, .92, t));
+    }
+
+    /* 5 · Which one is you? An iris opens from a dot into Fall in */
+    var ring = document.createElement("div"); ring.id = "wx-iris"; ring.setAttribute("aria-hidden", "true");
+    ring.style.cssText = "position:fixed;z-index:11;pointer-events:none;border-radius:50%;border:1.5px solid #C6A66A;box-shadow:0 0 30px rgba(198,166,106,.45),inset 0 0 30px rgba(198,166,106,.25);display:none";
+    document.body.appendChild(ring);
+    function iris(t) {
+      if (t <= 0 || t >= 1) { ask.style.clipPath = ""; ring.style.display = "none"; ask.style.pointerEvents = ""; return; }
+      ask.style.pointerEvents = "none";
+      var W = innerWidth, cx = W / 2, cy = H / 2, maxR = Math.hypot(W, H) / 2 + 40, r = 3 + (maxR - 3) * Math.pow(ease(t), 1.7);
+      ask.style.clipPath = 'path(evenodd, "M0 0H' + W + "V" + H + 'H0Z M' + (cx - r).toFixed(1) + " " + cy + " a" + r.toFixed(1) + " " + r.toFixed(1) + " 0 1 0 " + (2 * r).toFixed(1) + " 0 a" + r.toFixed(1) + " " + r.toFixed(1) + " 0 1 0 " + (-2 * r).toFixed(1) + ' 0Z")';
+      ring.style.display = "block"; ring.style.left = (cx - r) + "px"; ring.style.top = (cy - r) + "px"; ring.style.width = ring.style.height = (2 * r) + "px";
+      ring.style.background = r < 7 ? "#C6A66A" : "transparent"; ring.style.opacity = String(1 - sstep(.85, 1, t));
+    }
+
+    var FX = [fall, fold, through, iris], last = [];
+    window.__wxAt = function (k, t) { var g0 = sp.getBoundingClientRect().top + scrollY - H; return g0 + ((k + 1) * HOLD + k * TR + t * TR) * H; };
+    function tick() {
+      if (!sp.isConnected) return; requestAnimationFrame(tick);
+      var sr = sp.getBoundingClientRect(); if (sr.top > H * 2.2 || sr.bottom < -H * 3) { return; }
+      for (var k = 0; k < 4; k++) {
+        var t = tAt(k);
+        if (t !== last[k]) { FX[k](t); last[k] = t; }
+        L[k].style.visibility = t >= 1 ? "hidden" : (k === 0 || tAt(k - 1) > 0 ? "" : "hidden");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
   /* ====================== HOLD, THEN SLIDE OVER ====================== */
   function mountCards() {
     if (document.querySelector(".wx-pause")) return;
@@ -563,7 +676,8 @@
     try { mountCube(); } catch (e) { console.warn("[wa-exp] cube", e); }
     try { mountCurve2(); } catch (e) { console.warn("[wa-exp] curve2", e); }
     try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
-    try { mountCards(); } catch (e) { console.warn("[wa-exp] cards", e); }
+    var scenes = false; try { scenes = sessionStorage.getItem("waExp") === "1"; } catch (e) {}
+    try { if (scenes) mountScenes(); else mountCards(); } catch (e) { console.warn("[wa-exp] scenes", e); }
     renumber();
   }
   var pending = false;
