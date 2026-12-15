@@ -316,8 +316,7 @@
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       var r = light.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
       if (!drag && !REDUCE && now - lastTouch > 3500) yaw += dt * .16;
-      var hr = hold.getBoundingClientRect(), rise = sstep(0, 1, clamp(-hr.top / (innerHeight * .55), 0, 1));
-      CY = CY0 + H * (PHONE ? .12 : .16) * (1 - rise);
+      var lt = light.getBoundingClientRect().top; CY = CY0 - Math.max(0, lt); /* the cube stays fixed in the middle of the screen while the curve slides off it */
       if (anim && now - anim.t0 >= anim.dur) { apply(anim.ax, anim.layer, anim.k); var wasUser = anim.user; anim = null; if (wasUser) moved = true; if (scrambled && moved && !queue.length && solved()) { scrambled = false; solT = now; } }
       if (!anim && !drag && queue.length) { var m = queue.shift(); anim = { ax: m.ax, layer: m.layer, from: 0, to: m.k * Math.PI / 2, k: m.k, t0: now, dur: 105 }; }
       draw(now / 1000);
