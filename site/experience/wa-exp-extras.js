@@ -2,7 +2,7 @@
 (function () {
   if (typeof window === "undefined" || window.__waExp) return;
   window.__waExp = 1;
-  var PREVIEW_ONLY = true; /* set false to show the new sections to every visitor */
+  var PREVIEW_ONLY = false; /* set false to show the new sections to every visitor */
   try { var qq = new URLSearchParams(location.search).get("exp"); if (qq === "1") sessionStorage.setItem("waExp", "1"); if (qq === "0") sessionStorage.removeItem("waExp"); } catch (e) {}
   var allowed = false; try { allowed = sessionStorage.getItem("waExp") === "1"; } catch (e) {}
   if (PREVIEW_ONLY && !allowed) return;

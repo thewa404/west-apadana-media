@@ -459,7 +459,7 @@
     var prevKey = cur;
     cur = k;
     var expOk = /[?&]exp=1/.test(location.search); try { expOk = expOk || sessionStorage.getItem("waExp") === "1"; } catch (e) {}
-    if (PAGES.indexOf(k) < 0 || (k === "/experience" && !expOk)) { teardown(); return; }
+    if (PAGES.indexOf(k) < 0) { teardown(); return; }
     var isFull = function (p) { return p === "/" || p === "/experience"; };
     if (built && isFull(cur === k ? prevKey : prevKey) !== isFull(k)) teardown();
     setTimeout(function () { if (pathKey() === k) build(); }, 400);
