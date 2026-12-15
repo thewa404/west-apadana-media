@@ -410,7 +410,7 @@
     var box = document.createElement("div"); box.className = "wah-foot";
     var glow = document.createElement("div");
     glow.style.cssText = "position:absolute;left:0;right:0;bottom:0;height:70%;background:radial-gradient(ellipse 70% 100% at 50% 110%,rgba(255,140,60,.30),rgba(255,140,60,0) 70%);mix-blend-mode:normal";
-    box.appendChild(glow);
+    if (pathKey() !== "/experience") box.appendChild(glow); /* the Experience footer has a piano; no fireplace glow over it */
     var st = stocking(small ? .9 : 1.25);
     var topY = -10, fbg = getComputedStyle(f).backgroundColor, fr = f.getBoundingClientRect(), kids = f.querySelectorAll("*");
     for (var i = 0; i < kids.length && i < 400; i++) {

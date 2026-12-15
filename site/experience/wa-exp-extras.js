@@ -61,7 +61,7 @@
     { word: "BUILT BY HAND", bg: "#0c3a3a", ink: "#E8FFF8", dot: "#FFB347", top: "LEVEL FOUR", sub: "NO TEMPLATES. NOT ONE.", city: "harbor" }
   ];
   function makeZoom(cv) {
-    var ctx = cv.getContext("2d"), PW = 1600, PH = 900, L = null, dpr = 1, W = 0, H = 0;
+    var ctx = cv.getContext("2d"), PW = 1600, PH = 900, L = null, dpr = 1, W = 0, H = 0, freeFall = false;
     var R = rng(7), bld = [], stars = [], flakes = [], sigs = [];
     for (var i = 0; i < 160; i++) stars.push([R() * 1600, R() * 420, R() * 1.4 + .3, R()]);
     for (var i = 0; i < 140; i++) flakes.push([R() * 1600, R() * 900, R() * 2 + .8, R() * 30 + 22, R() * 6]);
@@ -81,7 +81,19 @@
     }
     function k() { var m = ctx.getTransform(); return Math.hypot(m.a, m.b) / dpr; }
     function th(d) { return THEMES[((d % THEMES.length) + THEMES.length) % THEMES.length]; }
+    function endPage() {
+      ctx.fillStyle = "#101010"; ctx.fillRect(0, 0, PW, PH);
+      ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F2EDE4";
+      var fs = 118; ctx.font = "400 " + fs + "px " + DELA;
+      ctx.fillText("THAT'S WEST", PW / 2, PH / 2 - 14);
+      var w2 = ctx.measureText("APADANA").width, w3 = ctx.measureText("APADANA.").width;
+      ctx.fillText("APADANA", PW / 2 - (w3 - w2) / 2, PH / 2 + fs * .95 - 14);
+      ctx.fillStyle = "#C6A66A"; ctx.textAlign = "left"; ctx.fillText(".", PW / 2 - w3 / 2 + w2, PH / 2 + fs * .95 - 14);
+      ctx.textAlign = "center"; ctx.font = "400 22px " + MONO; ctx.fillStyle = "rgba(242,237,228,.6)"; ctx.fillText("BUILT BY HAND. EVERY LEVEL.", PW / 2, PH / 2 + fs * .95 + 70);
+      ctx.textAlign = "left";
+    }
     function page(d, t, depth) {
+      if (d >= 4 && !freeFall) { endPage(); return; }
       var T = th(d);
       ctx.fillStyle = T.bg; ctx.fillRect(0, 0, PW, PH);
       ctx.fillStyle = T.ink; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
@@ -151,14 +163,14 @@
       var S = L.scr; ctx.fillStyle = "#151515"; ctx.fillRect(S.x - 18, S.y - 18, S.w + 36, S.h + 36);
       ctx.fillStyle = "#2a2a2a"; ctx.beginPath(); ctx.moveTo(S.x - 60, 660); ctx.lineTo(S.x + S.w + 60, 660); ctx.lineTo(S.x + S.w + 20, S.y + S.h + 18); ctx.lineTo(S.x - 20, S.y + S.h + 18); ctx.fill();
       var q = k(); ctx.save(); ctx.beginPath(); ctx.rect(S.x, S.y, S.w, S.h); ctx.clip();
-      if (S.w * q > 2) { ctx.save(); ctx.translate(S.x, S.y); ctx.scale(L.sC, L.sC); page(d + 1, t, depth + 1); ctx.restore(); } else { ctx.fillStyle = th(d + 1).bg; ctx.fillRect(S.x, S.y, S.w, S.h); }
+      if (S.w * q > 2) { ctx.save(); ctx.translate(S.x, S.y); ctx.scale(L.sC, L.sC); page(d + 1, t, depth + 1); ctx.restore(); } else { ctx.fillStyle = (d + 1 >= 4 && !freeFall) ? "#101010" : th(d + 1).bg; ctx.fillRect(S.x, S.y, S.w, S.h); }
       ctx.restore();
       var sg = ctx.createLinearGradient(S.x, S.y, S.x + S.w, S.y + S.h); sg.addColorStop(0, "rgba(255,255,255,.06)"); sg.addColorStop(.5, "rgba(255,255,255,0)"); ctx.fillStyle = sg; ctx.fillRect(S.x, S.y, S.w, S.h);
     }
     return {
       resize: function () { var s = fit(cv, 1.5); W = s.w; H = s.h; dpr = s.d; layout(); },
-      draw: function (P, t) {
-        if (!L) return;
+      draw: function (P, t, ff) {
+        if (!L) return; freeFall = !!ff;
         var n = Math.floor(P), f = P - n, Z = Math.pow(1 / L.s, f);
         var tall = H / W > (PH / PW) * 1.25;
         var base = tall ? W / PW : Math.max(W / PW, H / PH), offX = (W - PW * base) / 2, offY = (H - PH * base) / 2, sc = base * Z * dpr;
@@ -392,7 +404,7 @@
     stage.appendChild(sec); var outT = out.querySelector(".wx-out-t"), outS = out.querySelector(".wx-out-s");
     var after = document.getElementById("xnask") || name; after.parentNode.insertBefore(zh, after.nextSibling);
     var Z = makeZoom(sec.querySelector("canvas")), LEN = 0;
-    var END = 0; function size() { LEN = innerHeight * (PHONE ? 3.2 : 4.2); END = innerHeight * 1.15; zh.style.height = (innerHeight + LEN + END) + "px"; Z.resize(); }
+    var END = 0; function size() { LEN = innerHeight * (PHONE ? 4.1 : 5.2); END = innerHeight * .9; zh.style.height = (innerHeight + LEN + END) + "px"; Z.resize(); }
     size(); addEventListener("resize", size);
     var keep = false, free = 0, P = 0, t0 = performance.now(), last = t0;
     ui.querySelector("[data-k]").onclick = function () { keep = !keep; free = P; this.textContent = keep ? "Stop falling" : "Keep falling"; };
@@ -401,13 +413,12 @@
       if (!sec.isConnected) return; requestAnimationFrame(loop);
       var dt = Math.min(.05, (nw - last) / 1000); last = nw;
       var r = zh.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
-      var dz = innerHeight * .4, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 3;
+      var dz = innerHeight * .4, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 4;
       if (keep) { free += dt * (REDUCE ? 0 : .22); target = free; }
       P += (target - P) * (REDUCE ? 1 : .12);
-      var e = keep ? 0 : clamp((-r.top - LEN) / (innerHeight * .5), 0, 1), exitA = clamp(e * 1.7, 0, 1);
-      Z.draw(keep ? P : Math.min(P, 3), (nw - t0) / 1000);
-      out.style.opacity = "1"; out.style.background = "rgba(16,16,16," + exitA.toFixed(3) + ")";
-      outT.style.opacity = String(clamp((e - .62) / .26, 0, 1)); outS.style.opacity = String(clamp((e - .78) / .2, 0, 1));
+      var exitA = keep ? 0 : clamp((P - 3.55) / .35, 0, 1);
+      Z.draw(keep ? P : Math.min(P, 4), (nw - t0) / 1000, keep);
+      out.style.display = "none";
       ui.style.opacity = String(1 - exitA); ui.style.visibility = exitA > .5 ? "hidden" : ""; [].forEach.call(ui.querySelectorAll("button"), function (b) { if (exitA > .05) b.dataset.wxPull = "1"; else delete b.dataset.wxPull; });
       var depth = Math.floor(P) + 1;
       tip.style.opacity = String(1 - exitA);
