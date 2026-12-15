@@ -1,4 +1,4 @@
-/* West Apadana — Experience page extras v2: Black hole (after the curve), Infinite zoom (after Gravity), Rip (before Peel) */
+/* West Apadana — Experience page extras v3: Rubik's Cube (under the curve), Rip (before Peel), Infinite zoom (last, before the footer) */
 (function () {
   if (typeof window === "undefined" || window.__waExp) return;
   window.__waExp = 1;
@@ -39,6 +39,11 @@
     "#wx-rip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}",
     "#wx-rip .rf{will-change:transform}",
     "#xopen.wx-fly .xo-l{pointer-events:none!important}",
+    "#wx-cb{position:absolute;inset:0;z-index:2;background:#101010;touch-action:pan-y}",
+    "#wx-cb canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}",
+    "#wx-cb .pad{position:absolute;z-index:2;touch-action:none;cursor:grab}",
+    "#wx-cb .pad:active{cursor:grabbing}",
+    ".wx-sol{position:absolute;left:0;right:0;top:clamp(96px,15vh,140px);z-index:3;text-align:center;font-family:" + DELA + ";font-size:clamp(28px,4vw,56px);color:#C6A66A;opacity:0;pointer-events:none}",
     "@media (max-width:760px){.wx-tip{bottom:78px;right:20px;max-width:none;font-size:14px}.wx-ui{right:20px!important;left:20px;justify-content:flex-start}}"
   ].join("\n");
   function label(num, title) { var d = document.createElement("div"); d.className = "wx-lab"; d.innerHTML = '<p class="n">' + num + '</p><h2>' + title + '</h2>'; return d; }
@@ -168,31 +173,183 @@
     };
   }
 
-  function mountZoom() {
-    var light = document.getElementById("x-light"), hold = document.getElementById("xshold"), grav = document.getElementById("x-grav");
-    if (!light || !hold || document.getElementById("wx-zc")) return null;
+  /* ====================== RUBIK'S CUBE (under the curve) ====================== */
+  var CUBE_COL = [["#8E3B46", "#D69A8C"], ["#F2EDE4", "#C6A66A"], ["#2F6B62", "#34508A"]]; /* [axis][+,-]: x burgundy/blush, y ivory/champagne, z teal/ink blue */
+  function rot90(v, ax, k) { var x = v[0], y = v[1], z = v[2], i; for (i = 0; i < k; i++) { var a = x, b = y, c = z; if (ax === 0) { y = -c; z = b; } else if (ax === 1) { x = c; z = -a; } else { x = -b; y = a; } } return [x, y, z]; }
+  function rotC(v, ax, t) { var c = Math.cos(t), s = Math.sin(t), x = v[0], y = v[1], z = v[2]; if (ax === 0) return [x, y * c - z * s, y * s + z * c]; if (ax === 1) return [x * c + z * s, y, -x * s + z * c]; return [x * c - y * s, x * s + y * c, z]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function shade(hex, k) { var n = parseInt(hex.slice(1), 16); return "rgb(" + Math.round(((n >> 16) & 255) * k) + "," + Math.round(((n >> 8) & 255) * k) + "," + Math.round((n & 255) * k) + ")"; }
+
+  function mountCube() {
+    var light = document.getElementById("x-light"), hold = document.getElementById("xshold");
+    if (!light || !hold || document.getElementById("wx-cb")) return null;
     [].forEach.call(light.children, function (ch) { if (!ch.classList.contains("xs-cv")) ch.style.visibility = "hidden"; });
-    var band = light.querySelector(".xs-cv"); if (band) band.style.zIndex = "6";
+    var bandCv = light.querySelector(".xs-cv"); if (bandCv) bandCv.style.zIndex = "6";
+    var sec = document.createElement("div"); sec.id = "wx-cb"; sec.setAttribute("aria-label", "A Rubik's Cube you can play with");
+    sec.innerHTML = '<canvas></canvas><div class="pad"></div><p class="wx-tip">Drag a face to turn it. Drag beside it to spin the cube.</p><div class="wx-ui" style="right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"><button type="button" data-m>Scramble</button><button type="button" data-r>Reset</button></div><div class="wx-sol">SOLVED.</div>';
+    light.appendChild(sec);
+    var cv = sec.querySelector("canvas"), ctx = cv.getContext("2d"), pad = sec.querySelector(".pad"), sol = sec.querySelector(".wx-sol");
+    var W = 0, H = 0, d = 1, U = 60, CX = 0, CY = 0, F = 11;
+    var yaw = -0.62, pitch = 0.5, cubies = [], hits = [];
+    var turn = null, anim = null, queue = [], drag = null, lastTouch = -1e9, scrambled = false, moved = false, solT = -1;
+
+    function reset() {
+      cubies = []; queue = []; anim = null; turn = null;
+      for (var x = -1; x <= 1; x++) for (var y = -1; y <= 1; y++) for (var z = -1; z <= 1; z++) {
+        if (!x && !y && !z) continue; var p = [x, y, z], f = [];
+        for (var i = 0; i < 3; i++) for (var s = -1; s <= 1; s += 2) { var n = [0, 0, 0]; n[i] = s; f.push({ n: n, c: p[i] === s ? CUBE_COL[i][s > 0 ? 0 : 1] : null }); }
+        cubies.push({ p: p, f: f });
+      }
+    }
+    function apply(ax, layer, k) {
+      k = ((k % 4) + 4) % 4; if (!k) return;
+      cubies.forEach(function (q) { if (q.p[ax] !== layer) return; q.p = rot90(q.p, ax, k); q.f.forEach(function (fc) { fc.n = rot90(fc.n, ax, k); }); });
+    }
+    function solved() {
+      var seen = {};
+      for (var i = 0; i < cubies.length; i++) for (var j = 0; j < 6; j++) { var fc = cubies[i].f[j]; if (!fc.c) continue; var key = fc.n.join(","); if (seen[key] && seen[key] !== fc.c) return false; seen[key] = fc.c; }
+      return true;
+    }
+    function view(v) { /* yaw about y, then pitch about x */
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), x = v[0] * cy + v[2] * sy, z = -v[0] * sy + v[2] * cy, y = v[1];
+      var cp = Math.cos(pitch), sp = Math.sin(pitch); return [x, y * cp - z * sp, y * sp + z * cp];
+    }
+    function proj(v) { var k = F / (F - v[2]); return [CX + v[0] * U * k, CY - v[1] * U * k]; }
+    function curAngle() { return anim ? anim.from + (anim.to - anim.from) * sstep(0, 1, clamp((performance.now() - anim.t0) / anim.dur, 0, 1)) : turn ? turn.ang : 0; }
+    function active() { return anim || (turn && turn.ax != null ? turn : null); }
+
+    function quad(pts, r) {
+      ctx.beginPath();
+      for (var i = 0; i < 4; i++) {
+        var P = pts[i], A = pts[(i + 3) % 4], B = pts[(i + 1) % 4];
+        var a = [P[0] + (A[0] - P[0]) * r, P[1] + (A[1] - P[1]) * r], b = [P[0] + (B[0] - P[0]) * r, P[1] + (B[1] - P[1]) * r];
+        if (i) ctx.lineTo(a[0], a[1]); else ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(P[0], P[1], b[0], b[1]);
+      }
+      ctx.closePath();
+    }
+    var L = (function () { var v = [-0.35, 0.75, 0.56], m = Math.hypot(v[0], v[1], v[2]); return [v[0] / m, v[1] / m, v[2] / m]; })();
+    function draw(t) {
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
+      /* soft champagne floor light under the cube */
+      var g = ctx.createRadialGradient(CX, CY + U * 2.6, 0, CX, CY + U * 2.6, U * 4.2); g.addColorStop(0, "rgba(198,166,106,.10)"); g.addColorStop(1, "rgba(198,166,106,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      var A = active(), ang = curAngle(), groups = [[], [], []], H2 = 0.485, S2 = 0.40;
+      cubies.forEach(function (q) {
+        var inL = A && q.p[A.ax] === A.layer, gi = A ? q.p[A.ax] + 1 : 1;
+        q.f.forEach(function (fc) {
+          var n = fc.n, nb = [q.p[0] + n[0], q.p[1] + n[1], q.p[2] + n[2]];
+          var interior = Math.abs(nb[0]) <= 1 && Math.abs(nb[1]) <= 1 && Math.abs(nb[2]) <= 1;
+          if (interior && !(A && n[A.ax] !== 0)) return;
+          var ai = n[0] ? 0 : n[1] ? 1 : 2, t1 = [0, 0, 0], t2 = [0, 0, 0]; t1[(ai + 1) % 3] = 1; t2[(ai + 2) % 3] = 1;
+          function corner(h, e, a, b) { var c = [q.p[0] + n[0] * H2 + (t1[0] * a + t2[0] * b) * h, q.p[1] + n[1] * H2 + (t1[1] * a + t2[1] * b) * h, q.p[2] + n[2] * H2 + (t1[2] * a + t2[2] * b) * h]; c[0] += n[0] * e; c[1] += n[1] * e; c[2] += n[2] * e; if (inL) c = rotC(c, A.ax, ang); return view(c); }
+          var nw = inL ? rotC(n, A.ax, ang) : n, nv = view(nw), cen = corner(0, 0, 0, 0);
+          if (nv[0] * (0 - cen[0]) + nv[1] * (0 - cen[1]) + nv[2] * (F - cen[2]) <= 0) return;
+          var body = [corner(H2, 0, -1, -1), corner(H2, 0, 1, -1), corner(H2, 0, 1, 1), corner(H2, 0, -1, 1)];
+          var stk = fc.c && !interior ? [corner(S2, .002, -1, -1), corner(S2, .002, 1, -1), corner(S2, .002, 1, 1), corner(S2, .002, -1, 1)] : null;
+          groups[gi].push({ z: cen[2], body: body, stk: stk, col: fc.c, lit: Math.max(0, nv[0] * L[0] + nv[1] * L[1] + nv[2] * L[2]), q: q, n: n });
+        });
+      });
+      var order = [0, 1, 2];
+      if (A) { var e = [0, 0, 0]; order.sort(function (a, b) { e[A.ax] = a - 1; var za = view(e)[2]; e[A.ax] = b - 1; return za - view(e)[2]; }); }
+      hits = [];
+      order.forEach(function (gi) {
+        groups[gi].sort(function (a, b) { return a.z - b.z; }).forEach(function (o) {
+          var bp = o.body.map(proj); quad(bp, .1); ctx.fillStyle = shade("#1a1a1a", .7 + .5 * o.lit); ctx.fill(); ctx.strokeStyle = "#0b0b0b"; ctx.lineWidth = 1; ctx.stroke();
+          if (o.stk) {
+            var sp = o.stk.map(proj); quad(sp, .22); ctx.fillStyle = shade(o.col, .6 + .45 * o.lit); ctx.fill();
+            ctx.save(); ctx.clip(); var gl = ctx.createLinearGradient(sp[0][0], sp[0][1], sp[2][0], sp[2][1]); gl.addColorStop(0, "rgba(255,255,255," + (.10 * o.lit).toFixed(3) + ")"); gl.addColorStop(.5, "rgba(255,255,255,0)"); ctx.fillStyle = gl; ctx.fill(); ctx.restore();
+            hits.push({ pts: bp, q: o.q, n: o.n });
+          }
+        });
+      });
+      /* shadow under the cube */
+      ctx.save(); ctx.globalCompositeOperation = "destination-over"; var sh = ctx.createRadialGradient(CX, CY + U * 2.55, 0, CX, CY + U * 2.55, U * 2.2); sh.addColorStop(0, "rgba(0,0,0,.55)"); sh.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(CX, CY + U * 2.55, U * 2.3, U * .45, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    function inside(pt, poly) { var c = false; for (var i = 0, j = 3; i < 4; j = i++) { var a = poly[i], b = poly[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+    function local(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    function scr(v) { return proj(view(v)); }
+
+    pad.addEventListener("pointerdown", function (e) {
+      lastTouch = performance.now(); var pt = local(e), hit = null;
+      if (!anim && !queue.length) for (var i = hits.length - 1; i >= 0; i--) if (inside(pt, hits[i].pts)) { hit = hits[i]; break; }
+      drag = { s: pt, l: pt, hit: hit }; turn = null; try { pad.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault();
+    });
+    pad.addEventListener("pointermove", function (e) {
+      if (!drag) return; lastTouch = performance.now(); var pt = local(e), dx = pt[0] - drag.l[0], dy = pt[1] - drag.l[1]; drag.l = pt;
+      if (!drag.hit) { yaw += dx * .0085; pitch = clamp(pitch + dy * .0085, -1.25, 1.25); return; }
+      var mx = pt[0] - drag.s[0], my = pt[1] - drag.s[1];
+      if (!turn) {
+        if (Math.hypot(mx, my) < 9) return;
+        var n = drag.hit.n, q = drag.hit.q, c0 = [q.p[0] + n[0] * .5, q.p[1] + n[1] * .5, q.p[2] + n[2] * .5], s0 = scr(c0), best = null;
+        for (var i = 0; i < 3; i++) { if (n[i]) continue; var t = [0, 0, 0]; t[i] = 1; var s1 = scr([c0[0] + t[0], c0[1] + t[1], c0[2] + t[2]]), v = [s1[0] - s0[0], s1[1] - s0[1]], len = Math.hypot(v[0], v[1]) || 1, dot = (mx * v[0] + my * v[1]) / len; if (!best || Math.abs(dot) > Math.abs(best.dot)) best = { t: t, v: [v[0] / len, v[1] / len], len: len, dot: dot }; }
+        var a = cross(n, best.t), ax = a[0] ? 0 : a[1] ? 1 : 2;
+        turn = { ax: ax, layer: q.p[ax], sgn: a[ax], v: best.v, len: best.len, ang: 0 };
+      }
+      turn.ang = turn.sgn * ((mx * turn.v[0] + my * turn.v[1]) / (turn.len * 1.35)) * (Math.PI / 2);
+    });
+    function up() {
+      if (turn) { var k = Math.round(turn.ang / (Math.PI / 2)); anim = { ax: turn.ax, layer: turn.layer, from: turn.ang, to: k * Math.PI / 2, k: k, t0: performance.now(), dur: 160, user: true }; turn = null; }
+      drag = null;
+    }
+    pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", up);
+    sec.querySelector("[data-m]").onclick = function () {
+      if (anim || queue.length) return; lastTouch = performance.now(); var R = rng(Date.now()), prev = -1;
+      for (var i = 0; i < 22; i++) { var ax; do { ax = Math.floor(R() * 3); } while (ax === prev); prev = ax; queue.push({ ax: ax, layer: Math.floor(R() * 3) - 1, k: R() < .5 ? 1 : -1 }); }
+      scrambled = true; moved = false; solT = -1;
+    };
+    sec.querySelector("[data-r]").onclick = function () { reset(); scrambled = false; solT = -1; lastTouch = performance.now(); };
+
+    function size() {
+      var s = fit(cv, 2); W = s.w; H = s.h; d = s.d;
+      var S = Math.min(W * (PHONE ? .94 : .62), H * .74); U = S / 5.3; CX = W / 2; CY = H * (PHONE ? .47 : .5);
+      pad.style.cssText = "left:" + (CX - S / 2) + "px;top:" + (CY - S / 2) + "px;width:" + S + "px;height:" + S + "px";
+      if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
+      hold.style.height = (+hold.dataset.wxH + innerHeight * (PHONE ? .8 : 1)) + "px";
+    }
+    reset(); size();
+    var ro = new ResizeObserver(size); ro.observe(sec);
+    var last = performance.now();
+    function loop(now) {
+      if (!sec.isConnected) return; requestAnimationFrame(loop);
+      var dt = Math.min(.05, (now - last) / 1000); last = now;
+      var r = light.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
+      if (!drag && !REDUCE && now - lastTouch > 3500) yaw += dt * .16;
+      if (anim && now - anim.t0 >= anim.dur) { apply(anim.ax, anim.layer, anim.k); var wasUser = anim.user; anim = null; if (wasUser) moved = true; if (scrambled && moved && !queue.length && solved()) { scrambled = false; solT = now; } }
+      if (!anim && !drag && queue.length) { var m = queue.shift(); anim = { ax: m.ax, layer: m.layer, from: 0, to: m.k * Math.PI / 2, k: m.k, t0: now, dur: 105 }; }
+      draw(now / 1000);
+      var sa = solT < 0 ? 0 : clamp((now - solT) / 400, 0, 1) * clamp((solT + 3200 - now) / 600, 0, 1);
+      sol.style.opacity = String(sa);
+    }
+    requestAnimationFrame(loop);
+    return sec;
+  }
+
+  /* ====================== INFINITE ZOOM (now the last section, before the footer) ====================== */
+  function mountZoom() {
+    var name = document.getElementById("x-name");
+    if (!name || document.getElementById("wx-zc")) return null;
+    var zh = document.createElement("div"); zh.id = "wx-zh";
+    zh.innerHTML = '<div id="wx-zoom"></div>';
+    var stage = zh.firstChild;
     var sec = document.createElement("div"); sec.id = "wx-zc"; sec.setAttribute("aria-label", "Infinite zoom"); sec.innerHTML = "<canvas></canvas>";
     var tip = document.createElement("p"); tip.className = "wx-tip"; sec.appendChild(tip);
-    var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:clamp(20px,4vw,52px);bottom:22px";
+    var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px";
     ui.innerHTML = '<button type="button" data-k>Keep falling</button><button type="button" data-s>Skip ↓</button>'; sec.appendChild(ui);
     var out = document.createElement("div"); out.className = "wx-out"; out.innerHTML = "YOU MADE<br>IT OUT."; sec.appendChild(out);
-    light.appendChild(sec);
+    stage.appendChild(sec);
+    var after = document.getElementById("xnask") || name; after.parentNode.insertBefore(zh, after.nextSibling);
     var Z = makeZoom(sec.querySelector("canvas")), LEN = 0;
-    function size() {
-      if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
-      LEN = innerHeight * (PHONE ? 3.2 : 4.2); hold.style.height = (+hold.dataset.wxH + LEN) + "px"; Z.resize();
-    }
+    function size() { LEN = innerHeight * (PHONE ? 3.2 : 4.2); zh.style.height = (innerHeight + LEN) + "px"; Z.resize(); }
     size(); addEventListener("resize", size);
     var keep = false, free = 0, P = 0, t0 = performance.now(), last = t0;
     ui.querySelector("[data-k]").onclick = function () { keep = !keep; free = P; this.textContent = keep ? "Stop falling" : "Keep falling"; };
-    ui.querySelector("[data-s]").onclick = function () { if (grav) scrollTo({ top: grav.getBoundingClientRect().top + scrollY, behavior: "smooth" }); };
+    ui.querySelector("[data-s]").onclick = function () { var r = zh.getBoundingClientRect(); scrollTo({ top: r.bottom + scrollY - innerHeight * .2, behavior: "smooth" }); };
     function loop(nw) {
       if (!sec.isConnected) return; requestAnimationFrame(loop);
       var dt = Math.min(.05, (nw - last) / 1000); last = nw;
-      var r = hold.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
-      var dz = innerHeight * .5, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 3;
+      var r = zh.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
+      var dz = innerHeight * .4, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 3;
       if (keep) { free += dt * (REDUCE ? 0 : .22); target = free; }
       P += (target - P) * (REDUCE ? 1 : .12);
       var exitA = keep ? 0 : clamp((P - 2.74) / .14, 0, 1);
@@ -213,7 +370,7 @@
     var sec = document.createElement("section"); sec.id = "wx-rip"; sec.setAttribute("aria-label", "Rip the page");
     sec.innerHTML = '<canvas class="rb"></canvas><canvas class="rf"></canvas><canvas class="rx"></canvas>';
     var tip = document.createElement("p"); tip.className = "wx-tip"; tip.textContent = matchMedia("(pointer: coarse)").matches ? "This page is paper. Swipe sideways to tear it." : "This page is paper. Grab anywhere and tear it."; sec.appendChild(tip);
-    var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:clamp(20px,4vw,52px);bottom:22px"; ui.innerHTML = '<button type="button">Start over</button>'; sec.appendChild(ui);
+    var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"; ui.innerHTML = '<button type="button">Start over</button>'; sec.appendChild(ui);
     peel.parentNode.insertBefore(sec, peel);
     var back = sec.querySelector(".rb"), front = sec.querySelector(".rf"), fx = sec.querySelector(".rx");
     var bctx = back.getContext("2d"), fctx = front.getContext("2d"), xctx = fx.getContext("2d");
@@ -325,14 +482,15 @@
   }
   function mount() {
     if (!document.getElementById("wx-css")) { var st = document.createElement("style"); st.id = "wx-css"; st.textContent = CSS; document.head.appendChild(st); }
-    try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
+    try { mountCube(); } catch (e) { console.warn("[wa-exp] cube", e); }
     try { mountRip(); } catch (e) { console.warn("[wa-exp] rip", e); }
+    try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
     renumber();
   }
   var pending = false;
   function check() {
     if (pathKey() !== "/experience") return;
-    if (!pending && document.getElementById("x-peel") && document.getElementById("x-name") && document.getElementById("xshold") && document.getElementById("x-grav") && !document.getElementById("wx-zc")) {
+    if (!pending && document.getElementById("x-peel") && document.getElementById("x-name") && document.getElementById("xshold") && document.getElementById("x-grav") && !document.getElementById("wx-cb")) {
       pending = true;
       var go = function () { pending = false; mount(); };
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
