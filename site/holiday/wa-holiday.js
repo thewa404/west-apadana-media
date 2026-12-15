@@ -162,6 +162,7 @@
   }
 
   var SEL = ".wa-tgl,.wa-mbtn,.wac-chip,[data-snow],button,a,article,[class*='card']";
+  var occ = new WeakMap(), occTick = 0;
   function scanTargets() {
     var list = [], seen = 0, els = document.querySelectorAll(SEL);
     for (var i = 0; i < els.length && seen < 160; i++) {
@@ -258,10 +259,12 @@
 
     var sy = scrollY; scrollV = scrollV * .85 + (sy - lastScroll) * .15; lastScroll = sy;
 
-    var rects = [];
+    var rects = [], chk = (++occTick % 6) === 0;
     for (var k = 0; k < targets.length; k++) {
       var el = targets[k]; if (el.dataset && el.dataset.wxPull) continue; var r = el.getBoundingClientRect();
       if (r.bottom < -20 || r.top > ch + 20 || r.width < 2) continue;
+      if (chk) { var hx = r.left + r.width / 2, hy = r.top + Math.min(4, r.height / 2), hit = (hy >= 0 && hy < innerHeight && hx >= 0 && hx < innerWidth) ? document.elementFromPoint(hx, hy) : el; occ.set(el, !!(hit && hit !== el && !el.contains(hit) && !hit.contains(el))); }
+      if (occ.get(el)) continue;
       rects.push([el, r, piles.get(el)]);
     }
 
@@ -414,7 +417,7 @@
       var kr = kids[i].getBoundingClientRect();
       if (kr.width > fr.width * .8 && kr.height > 40 && kr.height < 200) {
         var bgs = getComputedStyle(kids[i]).backgroundColor, bg = bgs.match(/[\d.]+/g);
-        if (bg && bgs !== fbg && (bg.length < 4 || +bg[3] > .5)) { topY = kr.bottom - fr.top - 6; break; }
+        if (bg && bgs !== fbg && (bg.length < 4 || +bg[3] > .5)) { topY = kr.bottom - fr.top + 3; break; }
       }
     }
     var posX = null, lg = f.querySelector(".flogo"), lk = f.querySelector(".fl");

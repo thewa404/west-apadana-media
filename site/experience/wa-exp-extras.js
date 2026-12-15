@@ -33,7 +33,12 @@
     ".wx-lab{position:absolute;z-index:3;left:clamp(20px,4vw,52px);top:clamp(96px,14vh,128px);pointer-events:none;color:#F2EDE4}",
     ".wx-lab .n{font:400 11px/1 " + MONO + ";letter-spacing:.2em;color:#C6A66A;margin:0 0 12px}",
     ".wx-lab h2{margin:0;font-family:" + DELA + ";font-weight:400;font-size:clamp(34px,4.6vw,64px);line-height:.92;letter-spacing:-.01em}",
-    ".wx-out{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;font-family:" + DELA + ";font-size:clamp(34px,7vw,110px);color:#F2EDE4;text-align:center;line-height:.95}",
+    ".wx-out{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;color:#F2EDE4;text-align:center}",
+    ".wx-out-t{font-family:" + DELA + ";font-size:clamp(34px,7vw,110px);line-height:.95;opacity:0}",
+    ".wx-out-s{font:400 12px/1 " + MONO + ";letter-spacing:.22em;text-transform:uppercase;color:rgba(242,237,228,.6);margin:28px 0 0;opacity:0}",
+    ".wx-card{position:sticky!important;top:0;box-shadow:0 -28px 70px rgba(0,0,0,.55);border-top:1px solid rgba(198,166,106,.32)}",
+    ".wx-pause{height:55vh;pointer-events:none}",
+    ".wx-num{position:absolute;z-index:3;left:clamp(20px,4vw,52px);top:clamp(96px,14vh,128px);font:400 11px/1 " + MONO + ";letter-spacing:.2em;color:#C6A66A;margin:0;pointer-events:none}",
     "#wx-rip{position:relative;height:100vh;min-height:560px;overflow:hidden;background:#101010;touch-action:pan-y;cursor:grab}",
     "#wx-rip:active{cursor:grabbing}",
     "#wx-rip canvas{position:absolute;inset:0;width:100%;height:100%;display:block}",
@@ -50,10 +55,10 @@
 
   /* ====================== INFINITE ZOOM (themed: every dive is a new city and a new site) ====================== */
   var THEMES = [
-    { word: "FALL IN", bg: "#101010", ink: "#F2EDE4", dot: "#C6A66A", top: "A WEBSITE INSIDE A WEBSITE", sub: "KEEP SCROLLING. DON'T STOP.", city: "snow" },
-    { word: "DEEPER", bg: "#F2EDE4", ink: "#101010", dot: "#8E3B46", top: "LEVEL TWO", sub: "YOU'RE INSIDE THE SCREEN NOW.", city: "neon" },
-    { word: "KEEP GOING", bg: "#1b0f3a", ink: "#FFD9F2", dot: "#2EE6E6", top: "LEVEL THREE", sub: "IT'S WEBSITES ALL THE WAY DOWN.", city: "desert" },
-    { word: "ALMOST OUT", bg: "#0c3a3a", ink: "#E8FFF8", dot: "#FFB347", top: "LEVEL FOUR", sub: "ONE MORE. MAYBE.", city: "harbor" }
+    { word: "A WEBSITE", bg: "#101010", ink: "#F2EDE4", dot: "#C6A66A", top: "04 \u00b7 SCROLL INTO THE DOT", sub: "EVERY LEVEL IS A DIFFERENT CITY, AND A DIFFERENT SITE.", city: "snow" },
+    { word: "INSIDE A WEBSITE", bg: "#F2EDE4", ink: "#101010", dot: "#8E3B46", top: "LEVEL TWO", sub: "SAME CARE, ONE LEVEL DOWN.", city: "neon" },
+    { word: "INSIDE AN IDEA", bg: "#1b0f3a", ink: "#FFD9F2", dot: "#2EE6E6", top: "LEVEL THREE", sub: "EVERY PAGE STARTS AS ONE.", city: "desert" },
+    { word: "BUILT BY HAND", bg: "#0c3a3a", ink: "#E8FFF8", dot: "#FFB347", top: "LEVEL FOUR", sub: "NO TEMPLATES. NOT ONE.", city: "harbor" }
   ];
   function makeZoom(cv) {
     var ctx = cv.getContext("2d"), PW = 1600, PH = 900, L = null, dpr = 1, W = 0, H = 0;
@@ -79,10 +84,7 @@
     function page(d, t, depth) {
       var T = th(d);
       ctx.fillStyle = T.bg; ctx.fillRect(0, 0, PW, PH);
-      ctx.globalAlpha = .22; ctx.strokeStyle = T.ink; ctx.lineWidth = 2; ctx.strokeRect(24, 24, PW - 48, 84); ctx.globalAlpha = 1;
-      ctx.fillStyle = T.ink; ctx.font = "400 20px " + MONO; ctx.textBaseline = "middle"; ctx.fillText("NIGHT", 120, 66); ctx.fillText("MENU", PW - 190, 66);
-      ctx.strokeStyle = T.ink; ctx.beginPath(); ctx.arc(70, 66, 9, 0, 6.29); ctx.stroke();
-      ctx.font = "400 40px " + DELA; ctx.textAlign = "center"; ctx.fillText("WA", PW / 2, 68); ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = T.ink; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
       var D = L.dot, maxW = D.x - D.r * 1.5 - 130, fs = 300; ctx.font = "400 " + fs + "px " + DELA; var m = ctx.measureText(T.word).width; fs = Math.min(300, fs * maxW / m);
       ctx.font = "400 " + fs + "px " + DELA; m = ctx.measureText(T.word).width;
       ctx.fillText(T.word, D.x - D.r * 1.5 - m, D.y + D.r);
@@ -174,7 +176,7 @@
   }
 
   /* ====================== RUBIK'S CUBE (under the curve) ====================== */
-  var CUBE_COL = [["#8E3B46", "#D69A8C"], ["#F2EDE4", "#C6A66A"], ["#2F6B62", "#34508A"]]; /* [axis][+,-]: x burgundy/blush, y ivory/champagne, z teal/ink blue */
+  var CUBE_COL = [["#A9444F", "#E0A796"], ["#F4EFE6", "#D2B274"], ["#2F8273", "#3E62AC"]]; /* [axis][+,-]: x burgundy/blush, y ivory/champagne, z teal/ink blue */
   function rot90(v, ax, k) { var x = v[0], y = v[1], z = v[2], i; for (i = 0; i < k; i++) { var a = x, b = y, c = z; if (ax === 0) { y = -c; z = b; } else if (ax === 1) { x = c; z = -a; } else { x = -b; y = a; } } return [x, y, z]; }
   function rotC(v, ax, t) { var c = Math.cos(t), s = Math.sin(t), x = v[0], y = v[1], z = v[2]; if (ax === 0) return [x, y * c - z * s, y * s + z * c]; if (ax === 1) return [x * c + z * s, y, -x * s + z * c]; return [x * c - y * s, x * s + y * c, z]; }
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -256,7 +258,7 @@
         groups[gi].sort(function (a, b) { return a.z - b.z; }).forEach(function (o) {
           var bp = o.body.map(proj); quad(bp, .1); ctx.fillStyle = shade("#1a1a1a", .7 + .5 * o.lit); ctx.fill(); ctx.strokeStyle = "#0b0b0b"; ctx.lineWidth = 1; ctx.stroke();
           if (o.stk) {
-            var sp = o.stk.map(proj); quad(sp, .22); ctx.fillStyle = shade(o.col, .6 + .45 * o.lit); ctx.fill();
+            var sp = o.stk.map(proj); quad(sp, .22); ctx.fillStyle = shade(o.col, .8 + .24 * o.lit); ctx.fill();
             ctx.save(); ctx.clip(); var gl = ctx.createLinearGradient(sp[0][0], sp[0][1], sp[2][0], sp[2][1]); gl.addColorStop(0, "rgba(255,255,255," + (.10 * o.lit).toFixed(3) + ")"); gl.addColorStop(.5, "rgba(255,255,255,0)"); ctx.fillStyle = gl; ctx.fill(); ctx.restore();
             hits.push({ pts: bp, q: o.q, n: o.n });
           }
@@ -306,7 +308,7 @@
       if (PHONE) { var ph = Math.min(H * .62, W * 1.15); pad.style.cssText = "left:0;width:100%;top:" + (CY0 - ph / 2) + "px;height:" + ph + "px"; }
       else pad.style.cssText = "left:0;width:100%;top:84px;bottom:84px";
       if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
-      hold.style.height = (+hold.dataset.wxH + innerHeight * (PHONE ? 1.8 : 2)) + "px";
+      hold.style.height = (+hold.dataset.wxH + innerHeight * (PHONE ? 1.3 : 1.45)) + "px";
     }
     reset(); size();
     var ro = new ResizeObserver(size); ro.observe(sec);
@@ -316,7 +318,8 @@
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       var r = light.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
       if (!drag && !REDUCE && now - lastTouch > 3500) yaw += dt * .16;
-      var lt = light.getBoundingClientRect().top; CY = CY0 - Math.max(0, lt); /* the cube stays fixed in the middle of the screen while the curve slides off it */
+      var lt = light.getBoundingClientRect().top, hr2 = hold.getBoundingClientRect(), span = Math.max(1, hr2.height - innerHeight);
+      CY = CY0 - Math.max(0, lt) - H * .16 * clamp(-hr2.top / span, 0, 1); /* fixed while the curve lifts, then drifts up slowly */
       if (anim && now - anim.t0 >= anim.dur) { apply(anim.ax, anim.layer, anim.k); var wasUser = anim.user; anim = null; if (wasUser) moved = true; if (scrambled && moved && !queue.length && solved()) { scrambled = false; solT = now; } }
       if (!anim && !drag && queue.length) { var m = queue.shift(); anim = { ax: m.ax, layer: m.layer, from: 0, to: m.k * Math.PI / 2, k: m.k, t0: now, dur: 105 }; }
       draw(now / 1000);
@@ -341,20 +344,21 @@
       grav.style.marginTop = (-innerHeight) + "px";
       W = grav.getBoundingClientRect().width; T = PHONE ? 30 : clamp(W * .031, 30, 48); SAG = PHONE ? W * .16 : clamp(W * .12, 90, 210);
       CH = Math.ceil(SAG + T + 4); d = Math.min(DPR, 2);
-      cv.style.cssText = "position:absolute;left:0;top:0;width:" + W + "px;height:" + CH + "px;z-index:20;pointer-events:none";
+      cv.style.cssText = "position:absolute;left:0;top:0;width:" + W + "px;height:" + CH + "px;z-index:60;pointer-events:none";
       cv.width = Math.round(W * d); cv.height = Math.round(CH * d);
     }
     size(); addEventListener("resize", size);
-    function arcY(x, sag) { if (sag < .5) return 0; var R = (W * W / 4 + sag * sag) / (2 * sag), dx = x - W / 2; return sag - (Math.sqrt(Math.max(0, R * R - dx * dx)) - (R - sag)); }
-    var lastSag = -1;
+    function arcY0(x, sag) { if (sag < .5) return 0; var R = (W * W / 4 + sag * sag) / (2 * sag), dx = x - W / 2; return sag - (Math.sqrt(Math.max(0, R * R - dx * dx)) - (R - sag)); }
+    var lastSag = -1, lastO = 1;
     function loop() {
       if (!cv.isConnected) return; requestAnimationFrame(loop);
       var r = grav.getBoundingClientRect(); if (r.top > innerHeight + 10 || r.bottom < -10) return;
-      var p = clamp(1 - r.top / innerHeight, 0, 1), sag = SAG * (1 - sstep(.6, 1, p));
-      if (Math.abs(sag - lastSag) < .3) return; lastSag = sag;
+      var p = clamp(1 - r.top / innerHeight, 0, 1), sag = SAG * (1 - sstep(.6, 1, p)), o = -(T + 4) * sstep(.86, 1, p);
+      if (Math.abs(sag - lastSag) < .3 && Math.abs(o - lastO) < .3) return; lastSag = sag; lastO = o;
+      function arcY(x, sg) { return arcY0(x, sg) + o; }
       /* clip the section to the dome */
       var pts = [], N = 48; for (var i = 0; i <= N; i++) { var x = W * i / N; pts.push(x.toFixed(1) + " " + arcY(x, sag).toFixed(1)); }
-      grav.style.clipPath = sag < .5 ? "" : 'path("M ' + pts.join(" L ") + " L " + W.toFixed(1) + " " + (r.height + 2).toFixed(1) + " L 0 " + (r.height + 2).toFixed(1) + ' Z")';
+      grav.style.clipPath = (sag < .5 && o >= -.5) ? "" : (o <= -T - 3) ? "" : 'path("M ' + pts.join(" L ") + " L " + W.toFixed(1) + " " + (r.height + 2).toFixed(1) + " L 0 " + (r.height + 2).toFixed(1) + ' Z")';
       /* ivory band with the WA mark along the curve */
       ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, CH);
       ctx.beginPath(); for (i = 0; i <= 96; i++) { x = W * i / 96; var y = arcY(x, sag); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
@@ -365,7 +369,7 @@
         ctx.fillStyle = "#101010";
         for (x = off - step; x < W + step; x += step) {
           var cx = x, cy = arcY(cx, sag) + T / 2, a = Math.atan2(arcY(cx + 2, sag) - arcY(cx - 2, sag), 4);
-          ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-gw / 2, -gh / 2); ctx.scale(sc, sc); ctx.translate(-vb[0], -vb[1]); ctx.fill(mark); ctx.restore();
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-gw / 2, -gh / 2); ctx.scale(sc, sc); ctx.translate(-vb[0], -vb[1]); ctx.fill(mark, "evenodd"); ctx.restore();
         }
       }
     }
@@ -384,15 +388,15 @@
     var tip = document.createElement("p"); tip.className = "wx-tip"; sec.appendChild(tip);
     var ui = document.createElement("div"); ui.className = "wx-ui"; ui.style.cssText = "right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px";
     ui.innerHTML = '<button type="button" data-k>Keep falling</button><button type="button" data-s>Skip ↓</button>'; sec.appendChild(ui);
-    var out = document.createElement("div"); out.className = "wx-out"; out.innerHTML = "YOU MADE<br>IT OUT."; sec.appendChild(out);
-    stage.appendChild(sec);
+    var out = document.createElement("div"); out.className = "wx-out"; out.innerHTML = '<div class="wx-out-t">THAT\'S WEST<br>APADANA<span style="color:#C6A66A">.</span></div><p class="wx-out-s">Built by hand. Every level.</p>'; sec.appendChild(out);
+    stage.appendChild(sec); var outT = out.querySelector(".wx-out-t"), outS = out.querySelector(".wx-out-s");
     var after = document.getElementById("xnask") || name; after.parentNode.insertBefore(zh, after.nextSibling);
     var Z = makeZoom(sec.querySelector("canvas")), LEN = 0;
-    function size() { LEN = innerHeight * (PHONE ? 3.2 : 4.2); zh.style.height = (innerHeight + LEN) + "px"; Z.resize(); }
+    var END = 0; function size() { LEN = innerHeight * (PHONE ? 3.2 : 4.2); END = innerHeight * 1.15; zh.style.height = (innerHeight + LEN + END) + "px"; Z.resize(); }
     size(); addEventListener("resize", size);
     var keep = false, free = 0, P = 0, t0 = performance.now(), last = t0;
     ui.querySelector("[data-k]").onclick = function () { keep = !keep; free = P; this.textContent = keep ? "Stop falling" : "Keep falling"; };
-    ui.querySelector("[data-s]").onclick = function () { var r = zh.getBoundingClientRect(); scrollTo({ top: r.bottom + scrollY - innerHeight * .2, behavior: "smooth" }); };
+    ui.querySelector("[data-s]").onclick = function () { var r = zh.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + LEN + innerHeight * .55, behavior: "smooth" }); };
     function loop(nw) {
       if (!sec.isConnected) return; requestAnimationFrame(loop);
       var dt = Math.min(.05, (nw - last) / 1000); last = nw;
@@ -400,13 +404,14 @@
       var dz = innerHeight * .4, target = clamp((-r.top - dz) / (LEN - dz), 0, 1) * 3;
       if (keep) { free += dt * (REDUCE ? 0 : .22); target = free; }
       P += (target - P) * (REDUCE ? 1 : .12);
-      var exitA = keep ? 0 : clamp((P - 2.74) / .14, 0, 1);
-      Z.draw(keep ? P : Math.min(P, 2.98), (nw - t0) / 1000);
-      out.style.opacity = String(exitA); out.style.background = exitA > 0 ? "#101010" : "transparent";
+      var e = keep ? 0 : clamp((-r.top - LEN) / (innerHeight * .5), 0, 1), exitA = clamp(e * 1.7, 0, 1);
+      Z.draw(keep ? P : Math.min(P, 3), (nw - t0) / 1000);
+      out.style.opacity = "1"; out.style.background = "rgba(16,16,16," + exitA.toFixed(3) + ")";
+      outT.style.opacity = String(clamp((e - .62) / .26, 0, 1)); outS.style.opacity = String(clamp((e - .78) / .2, 0, 1));
       ui.style.opacity = String(1 - exitA); ui.style.visibility = exitA > .5 ? "hidden" : ""; [].forEach.call(ui.querySelectorAll("button"), function (b) { if (exitA > .05) b.dataset.wxPull = "1"; else delete b.dataset.wxPull; });
       var depth = Math.floor(P) + 1;
       tip.style.opacity = String(1 - exitA);
-      tip.textContent = P < .15 ? "Scroll to fall into the dot. Every level is a different city, and a different website." : keep ? "Level " + depth + ". You're inside the website inside the website." : "Level " + depth + " of 3. Keep scrolling to climb out.";
+      tip.textContent = P < .15 ? "Scroll to fall into the dot." : keep ? "Level " + depth + ". Free fall." : "Level " + Math.min(depth, 4) + " of 4. Keep scrolling.";
     }
     requestAnimationFrame(loop);
     return sec;
@@ -528,12 +533,26 @@
     var map = { "x-grav": "01", "x-peel": "02", "x-name": "03" };
     Object.keys(map).forEach(function (id) { var s = document.getElementById(id); if (!s) return; var b = s.querySelector(".mono b, p b"); if (b && /^0\d$/.test(b.textContent.trim())) b.textContent = map[id]; });
   }
+  /* ====================== HOLD, THEN SLIDE OVER ====================== */
+  function mountCards() {
+    if (document.querySelector(".wx-pause")) return;
+    var ids = ["x-grav", "x-peel", "x-name"], z = 3;
+    ids.forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      el.classList.add("wx-card"); el.style.zIndex = String(z++);
+      if (id === "x-grav") el.style.borderTop = "0";
+      var bg = getComputedStyle(el).backgroundColor; if (!bg || bg === "rgba(0, 0, 0, 0)" || bg === "transparent") el.style.backgroundColor = "#101010";
+      var sp = document.createElement("div"); sp.className = "wx-pause"; sp.setAttribute("aria-hidden", "true");
+      el.parentNode.insertBefore(sp, el.nextSibling);
+    });
+    ["xnask", "wx-zh"].forEach(function (id) { var el = document.getElementById(id); if (!el) return; el.style.position = "relative"; el.style.zIndex = String(z++); if (id === "xnask") { el.style.boxShadow = "0 -28px 70px rgba(0,0,0,.55)"; el.style.borderTop = "1px solid rgba(198,166,106,.32)"; } else el.style.backgroundColor = "#101010"; });
+  }
   function mount() {
     if (!document.getElementById("wx-css")) { var st = document.createElement("style"); st.id = "wx-css"; st.textContent = CSS; document.head.appendChild(st); }
     try { mountCube(); } catch (e) { console.warn("[wa-exp] cube", e); }
     try { mountCurve2(); } catch (e) { console.warn("[wa-exp] curve2", e); }
-    try { mountRip(); } catch (e) { console.warn("[wa-exp] rip", e); }
     try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
+    try { mountCards(); } catch (e) { console.warn("[wa-exp] cards", e); }
     renumber();
   }
   var pending = false;
