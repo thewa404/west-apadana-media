@@ -186,10 +186,10 @@
     [].forEach.call(light.children, function (ch) { if (!ch.classList.contains("xs-cv")) ch.style.visibility = "hidden"; });
     var bandCv = light.querySelector(".xs-cv"); if (bandCv) bandCv.style.zIndex = "6";
     var sec = document.createElement("div"); sec.id = "wx-cb"; sec.setAttribute("aria-label", "A Rubik's Cube you can play with");
-    sec.innerHTML = '<canvas></canvas><div class="pad"></div><p class="wx-tip">Drag a face to turn it. Drag beside it to spin the cube.</p><div class="wx-ui" style="right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"><button type="button" data-m>Scramble</button><button type="button" data-r>Reset</button></div><div class="wx-sol">SOLVED.</div>';
+    sec.innerHTML = '<canvas></canvas><div class="pad"></div><p class="wx-tip">Drag a face to turn it. Drag anywhere else to spin the cube.</p><div class="wx-ui" style="right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"><button type="button" data-m>Scramble</button><button type="button" data-r>Reset</button></div><div class="wx-sol">SOLVED.</div>';
     light.appendChild(sec);
     var cv = sec.querySelector("canvas"), ctx = cv.getContext("2d"), pad = sec.querySelector(".pad"), sol = sec.querySelector(".wx-sol");
-    var W = 0, H = 0, d = 1, U = 60, CX = 0, CY = 0, F = 11;
+    var W = 0, H = 0, d = 1, U = 60, CX = 0, CY = 0, CY0 = 0, F = 11;
     var yaw = -0.62, pitch = 0.5, cubies = [], hits = [];
     var turn = null, anim = null, queue = [], drag = null, lastTouch = -1e9, scrambled = false, moved = false, solT = -1;
 
@@ -302,10 +302,11 @@
 
     function size() {
       var s = fit(cv, 2); W = s.w; H = s.h; d = s.d;
-      var S = Math.min(W * (PHONE ? .94 : .62), H * .74); U = S / 5.3; CX = W / 2; CY = H * (PHONE ? .47 : .5);
-      pad.style.cssText = "left:" + (CX - S / 2) + "px;top:" + (CY - S / 2) + "px;width:" + S + "px;height:" + S + "px";
+      var S = Math.min(W * (PHONE ? .94 : .62), H * .74); U = S / 5.3 * .8; CX = W / 2; CY0 = H * (PHONE ? .47 : .5);
+      if (PHONE) { var ph = Math.min(H * .62, W * 1.15); pad.style.cssText = "left:0;width:100%;top:" + (CY0 - ph / 2) + "px;height:" + ph + "px"; }
+      else pad.style.cssText = "left:0;width:100%;top:84px;bottom:84px";
       if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
-      hold.style.height = (+hold.dataset.wxH + innerHeight * (PHONE ? .8 : 1)) + "px";
+      hold.style.height = (+hold.dataset.wxH + innerHeight * (PHONE ? 1.8 : 2)) + "px";
     }
     reset(); size();
     var ro = new ResizeObserver(size); ro.observe(sec);
@@ -315,6 +316,8 @@
       var dt = Math.min(.05, (now - last) / 1000); last = now;
       var r = light.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
       if (!drag && !REDUCE && now - lastTouch > 3500) yaw += dt * .16;
+      var hr = hold.getBoundingClientRect(), rise = sstep(0, 1, clamp(-hr.top / (innerHeight * .55), 0, 1));
+      CY = CY0 + H * (PHONE ? .12 : .16) * (1 - rise);
       if (anim && now - anim.t0 >= anim.dur) { apply(anim.ax, anim.layer, anim.k); var wasUser = anim.user; anim = null; if (wasUser) moved = true; if (scrambled && moved && !queue.length && solved()) { scrambled = false; solT = now; } }
       if (!anim && !drag && queue.length) { var m = queue.shift(); anim = { ax: m.ax, layer: m.layer, from: 0, to: m.k * Math.PI / 2, k: m.k, t0: now, dur: 105 }; }
       draw(now / 1000);
@@ -323,6 +326,52 @@
     }
     requestAnimationFrame(loop);
     return sec;
+  }
+
+  /* ====================== SECOND CURVE: Gravity off rises over the cube ====================== */
+  function mountCurve2() {
+    var grav = document.getElementById("x-grav"), hold = document.getElementById("xshold");
+    if (!grav || !hold || document.getElementById("wx-c2")) return null;
+    var lp = document.querySelector(".wa-hdr svg path"), lsvg = lp && lp.ownerSVGElement, vb = lsvg && (lsvg.getAttribute("viewBox") || "").split(/[ ,]+/).map(Number);
+    var mark = null; try { if (lp && vb && vb.length === 4) mark = new Path2D(lp.getAttribute("d")); } catch (e) { mark = null; }
+    var cv = document.createElement("canvas"); cv.id = "wx-c2"; cv.setAttribute("aria-hidden", "true");
+    grav.insertBefore(cv, grav.firstChild);
+    grav.style.position = "relative"; grav.style.zIndex = "3";
+    var ctx = cv.getContext("2d"), W = 0, d = 1, T = 44, SAG = 160, CH = 0;
+    function size() {
+      grav.style.marginTop = (-innerHeight) + "px";
+      W = grav.getBoundingClientRect().width; T = PHONE ? 30 : clamp(W * .031, 30, 48); SAG = PHONE ? W * .16 : clamp(W * .12, 90, 210);
+      CH = Math.ceil(SAG + T + 4); d = Math.min(DPR, 2);
+      cv.style.cssText = "position:absolute;left:0;top:0;width:" + W + "px;height:" + CH + "px;z-index:20;pointer-events:none";
+      cv.width = Math.round(W * d); cv.height = Math.round(CH * d);
+    }
+    size(); addEventListener("resize", size);
+    function arcY(x, sag) { if (sag < .5) return 0; var R = (W * W / 4 + sag * sag) / (2 * sag), dx = x - W / 2; return sag - (Math.sqrt(Math.max(0, R * R - dx * dx)) - (R - sag)); }
+    var lastSag = -1;
+    function loop() {
+      if (!cv.isConnected) return; requestAnimationFrame(loop);
+      var r = grav.getBoundingClientRect(); if (r.top > innerHeight + 10 || r.bottom < -10) return;
+      var p = clamp(1 - r.top / innerHeight, 0, 1), sag = SAG * (1 - sstep(.6, 1, p));
+      if (Math.abs(sag - lastSag) < .3) return; lastSag = sag;
+      /* clip the section to the dome */
+      var pts = [], N = 48; for (var i = 0; i <= N; i++) { var x = W * i / N; pts.push(x.toFixed(1) + " " + arcY(x, sag).toFixed(1)); }
+      grav.style.clipPath = sag < .5 ? "" : 'path("M ' + pts.join(" L ") + " L " + W.toFixed(1) + " " + (r.height + 2).toFixed(1) + " L 0 " + (r.height + 2).toFixed(1) + ' Z")';
+      /* ivory band with the WA mark along the curve */
+      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, CH);
+      ctx.beginPath(); for (i = 0; i <= 96; i++) { x = W * i / 96; var y = arcY(x, sag); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+      for (i = 96; i >= 0; i--) { x = W * i / 96; ctx.lineTo(x, arcY(x, sag) + T); }
+      ctx.closePath(); ctx.fillStyle = "#F2EDE4"; ctx.fill();
+      if (mark) {
+        var gh = T * .5, sc = gh / vb[3], gw = vb[2] * sc, step = gw * 2.1, off = (W / 2) % step;
+        ctx.fillStyle = "#101010";
+        for (x = off - step; x < W + step; x += step) {
+          var cx = x, cy = arcY(cx, sag) + T / 2, a = Math.atan2(arcY(cx + 2, sag) - arcY(cx - 2, sag), 4);
+          ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.translate(-gw / 2, -gh / 2); ctx.scale(sc, sc); ctx.translate(-vb[0], -vb[1]); ctx.fill(mark); ctx.restore();
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+    return cv;
   }
 
   /* ====================== INFINITE ZOOM (now the last section, before the footer) ====================== */
@@ -483,6 +532,7 @@
   function mount() {
     if (!document.getElementById("wx-css")) { var st = document.createElement("style"); st.id = "wx-css"; st.textContent = CSS; document.head.appendChild(st); }
     try { mountCube(); } catch (e) { console.warn("[wa-exp] cube", e); }
+    try { mountCurve2(); } catch (e) { console.warn("[wa-exp] curve2", e); }
     try { mountRip(); } catch (e) { console.warn("[wa-exp] rip", e); }
     try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
     renumber();
