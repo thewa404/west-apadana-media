@@ -723,7 +723,7 @@
     try { mountCube(); } catch (e) { console.warn("[wa-exp] cube", e); }
     try { mountCurve2(); } catch (e) { console.warn("[wa-exp] curve2", e); }
     try { mountZoom(); } catch (e) { console.warn("[wa-exp] zoom", e); }
-    var scenes = false; try { scenes = sessionStorage.getItem("waExp") === "1"; } catch (e) {}
+    var scenes = true; try { if (sessionStorage.getItem("waOld") === "1") scenes = false; } catch (e) {}
     try { if (scenes) mountScenes(); else mountCards(); } catch (e) { console.warn("[wa-exp] scenes", e); }
     renumber();
   }
