@@ -168,6 +168,8 @@
     for (var i = 0; i < els.length && seen < 160; i++) {
       var el = els[i];
       if (el.closest(".wah-layer,.wa-menu,#bp-web-widget-container,[id^='bp-']")) continue;
+      /* the Experience page moves, covers and swaps its sections all the time: snow only settles on the header and footer there */
+      if (pathKey() === "/experience" && el.closest("main")) continue;
       var r = el.getBoundingClientRect();
       if (r.width < 44 || r.height < 24 || r.width > 700) continue;
       if (el.closest(".wa-hdr") && r.top < 30) continue;
