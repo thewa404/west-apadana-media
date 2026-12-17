@@ -162,14 +162,12 @@
   }
 
   var SEL = ".wa-tgl,.wa-mbtn,.wac-chip,[data-snow],button,a,article,[class*='card']";
-  var occ = new WeakMap(), occTick = 0;
+  var occ = new WeakMap(), occTick = 0, lastNight = null;
   function scanTargets() {
     var list = [], seen = 0, els = document.querySelectorAll(SEL);
     for (var i = 0; i < els.length && seen < 160; i++) {
       var el = els[i];
       if (el.closest(".wah-layer,.wa-menu,#bp-web-widget-container,[id^='bp-']")) continue;
-      /* the Experience page moves, covers and swaps its sections all the time: snow only settles on the header and footer there */
-      if (pathKey() === "/experience" && el.closest("main")) continue;
       var r = el.getBoundingClientRect();
       if (r.width < 44 || r.height < 24 || r.width > 700) continue;
       if (el.closest(".wa-hdr") && r.top < 30) continue;
@@ -185,11 +183,37 @@
       if (piles.has(el)) piles.get(el).rad = rad;
       if (!piles.has(el)) {
         var bins = Math.max(8, Math.ceil(r.width / 4));
-        piles.set(el, { h: new Float32Array(bins), w: r.width, max: el.classList.contains("wa-foot") ? 12 : Math.min(9, Math.max(4, r.height * .22)), rad: rad, fixed: false });
+        var np = { h: new Float32Array(bins), w: r.width, max: el.classList.contains("wa-foot") ? 12 : Math.min(9, Math.max(4, r.height * .22)), rad: rad, fixed: false, dirty: true };
+        piles.set(el, np); attach(el, np, cs);
         if (!coarse) el.addEventListener("pointerenter", function () { shake(this); });
       }
     }
     targets = list;
+  }
+  /* each pile lives inside its own element, so it moves, hides and gets covered together with it (no lag, no showing through) */
+  var pileCvs = [];
+  function attach(el, p, cs) {
+    var ov = cs.overflowY || cs.overflow;
+    if (ov === "hidden" || ov === "clip" || ov === "auto" || ov === "scroll" || el.tagName === "IMG") return; /* would clip the pile: drawn on the shared layer instead */
+    if (cs.position === "static") el.style.position = "relative";
+    var c = document.createElement("canvas"); c.className = "wah-pile"; c.setAttribute("aria-hidden", "true");
+    el.appendChild(c); p.cv = c; p.cx = c.getContext("2d"); p.bt = parseFloat(cs.borderTopWidth) || 0; p.bl = parseFloat(cs.borderLeftWidth) || 0;
+    pileCvs.push(c); sizePile(el, p);
+  }
+  var PH = 16;
+  function sizePile(el, p) {
+    var w = el.offsetWidth, extra = Math.ceil(Math.min(p.rad || 0, 24)) + 2;
+    if (!w) return; p.lw = w; p.ext = extra;
+    var c = p.cv; c.width = Math.round(w * DPR); c.height = Math.round((PH + extra) * DPR);
+    c.style.cssText = "position:absolute;pointer-events:none;z-index:3;margin:0;padding:0;border:0;max-width:none;left:" + (-p.bl) + "px;top:" + (-(PH + p.bt)) + "px;width:" + w + "px;height:" + (PH + extra) + "px";
+    p.dirty = true;
+  }
+  function paintPile(el, p, night) {
+    if (!p.cv.isConnected) el.appendChild(p.cv);
+    if (el.offsetWidth !== p.lw) sizePile(el, p);
+    if (!p.dirty || !p.lw) return; p.dirty = false;
+    var c = p.cx; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, p.lw, PH + p.ext);
+    drawPile(p, { left: 0, top: PH, width: p.lw }, night, c);
   }
   function surf(p, rx, w) {
     var rad = p.rad || 0; if (rad < 2) return { off: 0, flat: 1 };
@@ -203,6 +227,7 @@
     return i >= 0 && i < p.h.length ? p.h[i] : 0;
   }
   function land(p, rx, w, amt) {
+    p.dirty = true;
     var n = p.h.length, c = rx / w * n, spread = 2.2;
     for (var i = Math.max(0, Math.floor(c - spread * 2)); i < Math.min(n, Math.ceil(c + spread * 2)); i++) {
       var edge = Math.min(i, n - 1 - i) / Math.max(1, n * .12); edge = Math.min(1, .15 + edge);
@@ -219,11 +244,12 @@
         var x = r.left + (i + .5) / n * r.width;
         bits.push({ x: x, y: r.top - p.h[i] * .6, vx: rnd(-50, 50), vy: rnd(-80, -20), r: rnd(1, 2.4), life: 1 });
       }
-      total += p.h[i]; p.h[i] = 0;
+      total += p.h[i]; p.h[i] = 0; p.dirty = true;
     }
   }
 
-  function drawPile(p, r, night) {
+  function drawPile(p, r, night, cx) {
+    var ctx = cx || layerCtx();
     var n = p.h.length, w = r.width, x0 = r.left, y0 = r.top, any = false;
     for (var i = 0; i < n; i++) if (p.h[i] > .3) { any = true; break; }
     if (!any) return;
@@ -248,6 +274,7 @@
     ctx.lineWidth = .8; ctx.stroke();
   }
 
+  function layerCtx() { return ctx; }
   function frame(t) {
     raf = requestAnimationFrame(frame);
     var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
@@ -261,9 +288,11 @@
 
     var sy = scrollY; scrollV = scrollV * .85 + (sy - lastScroll) * .15; lastScroll = sy;
 
-    var rects = [], chk = (++occTick % 6) === 0;
+    var rects = [], chk = (++occTick % 3) === 0, nightFlip = night !== lastNight; lastNight = night;
     for (var k = 0; k < targets.length; k++) {
-      var el = targets[k]; if (el.dataset && el.dataset.wxPull) continue; var r = el.getBoundingClientRect();
+      var el = targets[k], pp = piles.get(el); if (!pp) continue;
+      if (pp.cv) { if (nightFlip) pp.dirty = true; paintPile(el, pp, night); }
+      if (el.dataset && el.dataset.wxPull) continue; var r = el.getBoundingClientRect();
       if (r.bottom < -20 || r.top > ch + 20 || r.width < 2) continue;
       if (chk) { var hx = r.left + r.width / 2, hy = r.top + Math.min(4, r.height / 2), hit = (hy >= 0 && hy < innerHeight && hx >= 0 && hx < innerWidth) ? document.elementFromPoint(hx, hy) : el; occ.set(el, !!(hit && hit !== el && !el.contains(hit) && !hit.contains(el))); }
       if (occ.get(el)) continue;
@@ -301,7 +330,7 @@
         ctx.globalAlpha = 1;
       }
     }
-    for (var d = 0; d < rects.length; d++) drawPile(rects[d][2], rects[d][1], night);
+    for (var d = 0; d < rects.length; d++) if (!rects[d][2].cv) drawPile(rects[d][2], rects[d][1], night);
 
     if (orns.length) swing(dt, sy);
     if (hatEl) placeHat();
@@ -454,6 +483,7 @@
     [layer, lights, hatEl, bokeh].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); });
     orns.forEach(function (o) { o.el.remove(); });
     footBits.forEach(function (fb) { fb.box.remove(); });
+    pileCvs.forEach(function (c) { c.remove(); }); pileCvs = [];
     flakes = []; bits = []; orns = []; footBits = []; targets = []; piles = new WeakMap();
     lights = hatEl = bokeh = null; modeApplied = null;
   }

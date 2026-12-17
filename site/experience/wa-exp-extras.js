@@ -14,6 +14,7 @@
   var SEASON = mo === 12 || (mo === 1 && now.getDate() <= 6) || /holiday=1/.test(location.search);
   var REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var PHONE = matchMedia("(max-width: 760px)").matches;
+  var TOUCH = PHONE || matchMedia("(pointer: coarse)").matches; /* phones and tablets: the cube only takes touches inside its box, the rest scrolls */
   function rng(seed) { var s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function sstep(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -200,10 +201,10 @@
     [].forEach.call(light.children, function (ch) { if (!ch.classList.contains("xs-cv")) ch.style.visibility = "hidden"; });
     var bandCv = light.querySelector(".xs-cv"); if (bandCv) bandCv.style.zIndex = "6";
     var sec = document.createElement("div"); sec.id = "wx-cb"; sec.setAttribute("aria-label", "A Rubik's Cube you can play with");
-    sec.innerHTML = '<canvas></canvas><div class="pad"></div><p class="wx-tip">Drag a face to turn it. Drag anywhere else to spin the cube.</p><div class="wx-ui" style="right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"><button type="button" data-m>Scramble</button><button type="button" data-r>Reset</button></div><div class="wx-sol">SOLVED.</div>';
+    sec.innerHTML = '<canvas></canvas><div class="pad"></div><p class="wx-tip">' + (TOUCH ? "Drag a face to turn it. Drag around the cube to spin it." : "Drag a face to turn it. Drag anywhere else to spin the cube.") + '</p><div class="wx-ui" style="right:calc(clamp(20px,4vw,52px) + 64px);bottom:22px"><button type="button" data-m>Scramble</button><button type="button" data-r>Reset</button></div><div class="wx-sol">SOLVED.</div>';
     light.appendChild(sec);
     var cv = sec.querySelector("canvas"), ctx = cv.getContext("2d"), pad = sec.querySelector(".pad"), sol = sec.querySelector(".wx-sol");
-    var W = 0, H = 0, d = 1, U = 60, CX = 0, CY = 0, CY0 = 0, F = 11, wantH = "";
+    var W = 0, H = 0, d = 1, U = 60, CX = 0, CY = 0, CY0 = 0, F = 11, wantH = "", padH = 0, padTop = -1;
     var yaw = -0.62, pitch = 0.5, cubies = [], hits = [];
     var turn = null, anim = null, queue = [], drag = null, lastTouch = -1e9, scrambled = false, moved = false, solT = -1;
 
@@ -316,9 +317,12 @@
 
     function size() {
       var s = fit(cv, 2); W = s.w; H = s.h; d = s.d;
-      var S = Math.min(W * (PHONE ? .94 : .62), H * .74); U = S / 5.3 * .8; CX = W / 2; CY0 = H * (PHONE ? .47 : .5);
-      if (PHONE) { var ph = Math.min(H * .62, W * 1.15); pad.style.cssText = "left:0;width:100%;top:" + (CY0 - ph / 2) + "px;height:" + ph + "px"; }
-      else pad.style.cssText = "left:0;width:100%;top:84px;bottom:84px";
+      var S = PHONE ? Math.min(W * 1.45, H * .7) : TOUCH ? Math.min(W * .8, H * .62) : Math.min(W * .62, H * .74);
+      U = S / 5.3 * .8; CX = W / 2; CY0 = H * (PHONE ? .47 : .5);
+      if (TOUCH) {
+        var pw = PHONE ? W * .96 : Math.min(W * .82, H * .72); padH = PHONE ? Math.min(H * .7, W * 1.4) : Math.min(H * .7, W * .75); padTop = CY0 - padH / 2;
+        pad.style.cssText = "left:" + ((W - pw) / 2) + "px;width:" + pw + "px;top:" + padTop + "px;height:" + padH + "px";
+      } else { padH = 0; pad.style.cssText = "left:0;width:100%;top:84px;bottom:84px"; }
       if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
       wantH = (+hold.dataset.wxH + innerHeight * (PHONE ? 1.3 : 1.45)) + "px"; hold.style.height = wantH;
     }
@@ -333,6 +337,7 @@
       if (!drag && !REDUCE && now - lastTouch > 3500) yaw += dt * .16;
       var lt = light.getBoundingClientRect().top, hr2 = hold.getBoundingClientRect(), span = Math.max(1, hr2.height - innerHeight);
       CY = CY0 - Math.max(0, lt) - H * .16 * clamp(-hr2.top / span, 0, 1); /* fixed while the curve lifts, then drifts up slowly */
+      if (padH) { var ptop = CY - padH / 2; if (Math.abs(ptop - padTop) > .5) { padTop = ptop; pad.style.top = ptop + "px"; } } /* the touch box travels with the cube */
       if (anim && now - anim.t0 >= anim.dur) { apply(anim.ax, anim.layer, anim.k); var wasUser = anim.user; anim = null; if (wasUser) moved = true; if (scrambled && moved && !queue.length && solved()) { scrambled = false; solT = now; } }
       if (!anim && !drag && queue.length) { var m = queue.shift(); anim = { ax: m.ax, layer: m.layer, from: 0, to: m.k * Math.PI / 2, k: m.k, t0: now, dur: 105 }; }
       draw(now / 1000);

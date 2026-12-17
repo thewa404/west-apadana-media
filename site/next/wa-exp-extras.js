@@ -320,7 +320,7 @@
       var S = PHONE ? Math.min(W * 1.45, H * .7) : TOUCH ? Math.min(W * .8, H * .62) : Math.min(W * .62, H * .74);
       U = S / 5.3 * .8; CX = W / 2; CY0 = H * (PHONE ? .47 : .5);
       if (TOUCH) {
-        var pw = PHONE ? W * .86 : Math.min(W * .68, H * .62); padH = PHONE ? Math.min(H * .56, W * 1.1) : Math.min(H * .58, W * .62); padTop = CY0 - padH / 2;
+        var pw = PHONE ? W * .96 : Math.min(W * .82, H * .72); padH = PHONE ? Math.min(H * .7, W * 1.4) : Math.min(H * .7, W * .75); padTop = CY0 - padH / 2;
         pad.style.cssText = "left:" + ((W - pw) / 2) + "px;width:" + pw + "px;top:" + padTop + "px;height:" + padH + "px";
       } else { padH = 0; pad.style.cssText = "left:0;width:100%;top:84px;bottom:84px"; }
       if (!hold.dataset.wxH) hold.dataset.wxH = String(hold.getBoundingClientRect().height);
