@@ -84,6 +84,17 @@
     function th(d) { return THEMES[((d % THEMES.length) + THEMES.length) % THEMES.length]; }
     function endPage() {
       ctx.fillStyle = "#101010"; ctx.fillRect(0, 0, PW, PH);
+      if (H / W > (PH / PW) * 1.25) { /* phones: three big lines that use the full width */
+        ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.font = "400 100px " + DELA;
+        var fs3 = Math.min(230, 100 * PW * .88 / ctx.measureText("APADANA.").width), lh = fs3 * .95, top = PH / 2 - lh * 1.5 + fs3 * .78 - 30;
+        ctx.font = "400 " + fs3 + "px " + DELA; ctx.fillStyle = "#F2EDE4";
+        ctx.fillText("THAT'S", PW / 2, top); ctx.fillText("WEST", PW / 2, top + lh);
+        var a2 = ctx.measureText("APADANA").width, a3 = ctx.measureText("APADANA.").width;
+        ctx.fillText("APADANA", PW / 2 - (a3 - a2) / 2, top + lh * 2);
+        ctx.fillStyle = "#C6A66A"; ctx.textAlign = "left"; ctx.fillText(".", PW / 2 - a3 / 2 + a2, top + lh * 2);
+        ctx.textAlign = "center"; ctx.font = "400 50px " + MONO; ctx.fillStyle = "rgba(242,237,228,.6)"; ctx.fillText("BUILT BY HAND. EVERY LEVEL.", PW / 2, top + lh * 2 + 110);
+        ctx.textAlign = "left"; return;
+      }
       ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#F2EDE4";
       var fs = 118; ctx.font = "400 " + fs + "px " + DELA;
       ctx.fillText("THAT'S WEST", PW / 2, PH / 2 - 14);
@@ -166,6 +177,7 @@
       var q = k(); ctx.save(); ctx.beginPath(); ctx.rect(S.x, S.y, S.w, S.h); ctx.clip();
       if (S.w * q > 2) { ctx.save(); ctx.translate(S.x, S.y); ctx.scale(L.sC, L.sC); page(d + 1, t, depth + 1); ctx.restore(); } else { ctx.fillStyle = (d + 1 >= 4 && !freeFall) ? "#101010" : th(d + 1).bg; ctx.fillRect(S.x, S.y, S.w, S.h); }
       ctx.restore();
+      if (d + 1 >= 4 && !freeFall) return; /* the ending has no screen gloss, so it blends into the black around it */
       var sg = ctx.createLinearGradient(S.x, S.y, S.x + S.w, S.y + S.h); sg.addColorStop(0, "rgba(255,255,255,.06)"); sg.addColorStop(.5, "rgba(255,255,255,0)"); ctx.fillStyle = sg; ctx.fillRect(S.x, S.y, S.w, S.h);
     }
     return {
@@ -424,7 +436,7 @@
       var r = zh.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
       var lead = +(zh.dataset.wxLead || 0), rt = r.top + lead, dz = innerHeight * .4, target = clamp((-rt - dz) / (LEN - dz), 0, 1) * 4;
       if (keep) { free += dt * (REDUCE ? 0 : .22); target = free; }
-      P += (target - P) * (REDUCE ? 1 : .2);
+      P += (target - P) * (REDUCE ? 1 : .2); if (!keep && target >= 4 && P > 3.995) P = 4;
       var exitA = keep ? 0 : clamp((P - 3.55) / .35, 0, 1);
       Z.draw(keep ? P : Math.min(P, 4), (nw - t0) / 1000, keep);
       out.style.display = "none";
