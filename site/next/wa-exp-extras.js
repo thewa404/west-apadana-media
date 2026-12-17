@@ -414,7 +414,10 @@
     size(); addEventListener("resize", size); window.__wxZoomSize = size;
     var keep = false, free = 0, P = 0, t0 = performance.now(), last = t0;
     ui.querySelector("[data-k]").onclick = function () { keep = !keep; free = P; this.textContent = keep ? "Stop falling" : "Keep falling"; };
-    ui.querySelector("[data-s]").onclick = function () { var r = zh.getBoundingClientRect(); scrollTo({ top: r.top + scrollY + LEN + innerHeight * .55, behavior: "smooth" }); };
+    ui.querySelector("[data-s]").onclick = function () { /* skip lands on the ending ("That's West Apadana"), not mid-dive */
+      if (keep) { keep = false; ui.querySelector("[data-k]").textContent = "Keep falling"; }
+      var r = zh.getBoundingClientRect(), lead = +(zh.dataset.wxLead || 0);
+      scrollTo({ top: r.top + scrollY + lead + LEN + innerHeight * .3, behavior: "smooth" }); };
     function loop(nw) {
       if (!sec.isConnected) return; requestAnimationFrame(loop);
       var dt = Math.min(.05, (nw - last) / 1000); last = nw;
